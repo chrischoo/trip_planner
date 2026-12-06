@@ -5,6 +5,7 @@ then viewing them on a map and sharing them through private, revocable links.
 No AI API keys and no paid map services are needed.
 
 - **Requirements and architecture:** [`PRD.md`](PRD.md) (start with §1; developers and AI assistants start with §23).
+- **Planning a trip?** Follow the step-by-step **[planner's guide](docs/planner-guide.html)** (open the file in a browser): one-time setup, then `npm run new-trip` → plan in Claude/ChatGPT → `npm run check-reply` → `npm run publish-trip`.
 - **AI coding assistants:** see [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md).
 
 ## Develop
@@ -22,6 +23,7 @@ npm run lint
 ## Planning with Claude or ChatGPT (before the app screens exist)
 
 ```bash
+npm run new-trip                        # create a trip by answering questions (writes briefs/<trip-id>.trip.json + briefs)
 npm run briefs                          # writes briefs/planning-instructions-*.md and sample briefs
 npm run check-reply -- briefs/reply.md  # checks a chatbot reply you pasted into a file
 ```

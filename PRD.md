@@ -968,6 +968,7 @@ None block development. All open questions are resolved (D11–D14, D18).
 | D19 | **Interim publishing for the first trip:** before the planner screens exist, the planner publishes with `npm run publish-trip`. It checks the plan, routes each day (keyless OSRM), builds the viewer snapshot locally (hotels hidden; it stops if a hotel name appears and warns on parts of one), and sends it to `/api/admin/publish` with the admin passcode. The viewer page (`/s/<token>`, `/api/view/<token>`) is the real M1 implementation. Pre-publish warnings also flag two-word pieces of hotel names (e.g. "Bayview Plaza"). | 2026-12-07 |
 | D20 | **Start and end points are shown to viewers (supersedes D7's hotel hiding):** hotels and other start/end points (e.g. the airport) appear by name and exact location in the map and timeline. Route lines are full (start → stops → end), and "Navigate the day" runs from the start point to the end point. Google Maps only; no OpenStreetMap links. The strict allow-list still keeps planner-only data out. | 2026-12-07 |
 | D21 | **Planning Instructions v2:** removed the rule telling the chatbot not to name hotels in titles, notes or the summary (no longer needed after D20). Owners re-save the instructions in their Claude/ChatGPT Project. Briefs now stamp the current version into `instructionsVersion`. | 2026-12-07 |
+| D22 | **Interim trip creation and the planner's guide:** until the planner screens exist, `npm run new-trip` creates a trip in the console: dates, hotels from Google Maps links with check-in/out, optional arrival and departure points, pasted place links (short links expanded), must-do places, a far-from-road check and preferences. Day start/end come from `lib/stays` (D11). `docs/planner-guide.html` documents the whole process from a planner's point of view, including one-time setup and Claude/ChatGPT differences. | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
@@ -1173,10 +1174,12 @@ trip_planner/
 │  ├─ providers/                  # [C15] routing, geocoding, tiles, place info, registry
 │  └─ storage/                    # [C16] StorageProvider: Vercel Blob (prod/preview) + in-memory
 ├─ scripts/hash-passcode.ts       # [C03]
+├─ scripts/new-trip.ts            # D22 npm run new-trip: console wizard → briefs/<tripId>.trip.json + briefs
 ├─ scripts/make-briefs.ts         # [C07] npm run briefs → briefs/ (git-ignored)
 ├─ scripts/check-reply.ts         # [C07/C08] npm run check-reply: validate a pasted chatbot reply
 ├─ scripts/spikes/                # M0 checks: blob-check.ts (preview store only), routing-check.ts
 ├─ docs/spikes/                   # spike reports (findings behind decisions, e.g. D17)
+├─ docs/planner-guide.html        # end-to-end planner's guide (setup → new-trip → chatbot → check → publish)
 ├─ .github/workflows/ci.yml       # lint, typecheck, unit tests on every PR (§23.9)
 └─ tests/{unit,e2e,fixtures}/     # §23.9; fixtures = real links + real chatbot replies
 ```
