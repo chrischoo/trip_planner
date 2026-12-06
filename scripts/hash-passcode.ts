@@ -3,7 +3,7 @@
 // environment variable in Vercel. The passcode itself is never saved anywhere. (PRD §6.1, C03)
 // Non-interactive: echo -n "passcode" | npm run --silent hash-passcode -- --stdin
 import { createInterface } from "node:readline";
-import { hashPasscode, MIN_PASSCODE_LENGTH } from "../lib/server/auth/passcode.ts";
+import { hashPasscode, MIN_PASSCODE_LENGTH } from "../lib/server/auth/passcode";
 
 async function readHidden(prompt: string): Promise<string> {
   const rl = createInterface({ input: process.stdin, output: process.stdout, terminal: true });

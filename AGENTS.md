@@ -19,6 +19,8 @@ Public repository: never commit secrets, `.env*` files, or real trip data (hotel
 - `npm run lint`: ESLint
 - `npm run build`: production build
 - `npm run hash-passcode`: create the ADMIN_PASSCODE_HASH value (the owner runs this, never an agent)
+- `npm run briefs [-- trip-input.json]`: write Planning Instructions + briefs to `briefs/` (git-ignored)
+- `npm run check-reply -- reply.md [trip-input.json]`: validate a chatbot reply against trip-plan v1
 
 ## Rules
 - Layering: dependencies point inward (PRD §23.3). Pure modules do no I/O (INV-3).

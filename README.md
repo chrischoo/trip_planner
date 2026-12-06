@@ -19,6 +19,15 @@ npm run typecheck
 npm run lint
 ```
 
+## Planning with Claude or ChatGPT (before the app screens exist)
+
+```bash
+npm run briefs                          # writes briefs/planning-instructions-*.md and sample briefs
+npm run check-reply -- briefs/reply.md  # checks a chatbot reply you pasted into a file
+```
+
+See PRD §9.1 for how to save the Planning Instructions in a Claude Project or ChatGPT Project.
+
 ## Deploy (Vercel)
 
 The app is deployed by Vercel from this repository: pull requests get Preview deployments, `main` goes to Production.
