@@ -46,3 +46,24 @@ export async function route(points: Pt[], opts: { fetchImpl?: Fetch } = {}): Pro
   }
   throw new Error(`All routing servers failed (${errors.join("; ")})`);
 }
+
+/** Distance from a point to the nearest drivable road (far-from-road check, D18). */
+export async function nearest(point: Pt, opts: { fetchImpl?: Fetch } = {}): Promise<{ roadDistanceM: number }> {
+  const f = opts.fetchImpl ?? fetch;
+  const errors: string[] = [];
+  for (const s of OSRM_SERVERS) {
+    try {
+      const res = await f(`${s.base}/nearest/v1/driving/${point.lng.toFixed(6)},${point.lat.toFixed(6)}?number=1`, {
+        headers: { "User-Agent": USER_AGENT },
+        signal: AbortSignal.timeout(15_000),
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const j = (await res.json()) as { code: string; waypoints?: { distance: number }[] };
+      if (j.code !== "Ok" || !j.waypoints?.[0]) throw new Error(j.code);
+      return { roadDistanceM: Math.round(j.waypoints[0].distance) };
+    } catch (e) {
+      errors.push(`${s.id}: ${e instanceof Error ? e.message : String(e)}`);
+    }
+  }
+  throw new Error(`All routing servers failed (${errors.join("; ")})`);
+}

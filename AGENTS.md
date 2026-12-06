@@ -19,6 +19,7 @@ Public repository: never commit secrets, `.env*` files, or real trip data (hotel
 - `npm run lint`: ESLint
 - `npm run build`: production build
 - `npm run hash-passcode`: create the ADMIN_PASSCODE_HASH value (the owner runs this, never an agent)
+- `npm run new-trip`: interactive console wizard that creates `briefs/<tripId>.trip.json` + briefs (PRD D22; the owner runs it)
 - `npm run briefs [-- trip-input.json]`: write Planning Instructions + briefs to `briefs/` (git-ignored)
 - `npm run check-reply -- reply.md [trip-input.json]`: validate a chatbot reply against trip-plan v1
 - `npm run publish-trip -- reply.md trip-input.json --target <site>` / `-- --revoke trip-input.json`: interim publishing (PRD D19; the owner runs it with the admin passcode, never an agent)

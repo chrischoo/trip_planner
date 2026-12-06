@@ -15,7 +15,8 @@
     "check-reply": "tsx scripts/check-reply.ts",
     "publish-trip": "tsx scripts/publish-trip.ts",
     "predev": "node scripts/copy-map-worker.mjs",
-    "prebuild": "node scripts/copy-map-worker.mjs"
+    "prebuild": "node scripts/copy-map-worker.mjs",
+    "new-trip": "tsx scripts/new-trip.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

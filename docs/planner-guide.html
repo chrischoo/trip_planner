@@ -1,0 +1,343 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Trip Planner: planner's guide</title>
+<style>
+  :root { --ink:#1f2937; --muted:#6b7280; --line:#e5e7eb; --accent:#2563eb; --soft:#eff6ff; --warn:#fff7ed; --warnline:#fdba74; --ok:#ecfdf5; --okline:#6ee7b7; --code:#0f172a; }
+  * { box-sizing: border-box; }
+  body { margin:0; font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif; color:var(--ink); background:#fafafa; }
+  main { max-width: 860px; margin: 0 auto; padding: 24px 20px 80px; background:#fff; }
+  h1 { font-size: 1.9rem; margin: .2em 0 .1em; }
+  h2 { font-size: 1.45rem; margin-top: 2.4em; padding-top: .6em; border-top: 2px solid var(--line); }
+  h3 { font-size: 1.12rem; margin-top: 1.8em; }
+  p.lead { color: var(--muted); margin-top: 0; }
+  a { color: var(--accent); }
+  nav.toc { background: var(--soft); border-radius: 10px; padding: 12px 18px; margin: 20px 0; }
+  nav.toc ol { margin: .3em 0; padding-left: 1.3em; }
+  nav.toc li { margin: .15em 0; }
+  .flow { display: flex; flex-wrap: wrap; gap: 6px; align-items: stretch; margin: 18px 0; }
+  .flow div { flex: 1 1 120px; background: var(--soft); border: 1px solid #bfdbfe; border-radius: 8px; padding: 8px 10px; font-size: .9rem; }
+  .flow b { display: block; color: var(--accent); }
+  .step { display: grid; grid-template-columns: 40px 1fr; gap: 12px; margin: 22px 0; }
+  .num { min-width: 30px; height: 30px; padding: 0 4px; font-size: .85rem; border-radius: 50%; background: var(--accent); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2px; }
+  .step > div > h3 { margin-top: 0; }
+  pre { position: relative; background: var(--code); color: #e2e8f0; padding: 12px 14px; border-radius: 8px; overflow-x: auto; font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; }
+  pre.out { background: #f3f4f6; color: var(--ink); border: 1px solid var(--line); }
+  code { font: .92em ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; background: #f3f4f6; padding: 1px 5px; border-radius: 4px; }
+  pre code { background: none; padding: 0; color: inherit; }
+  button.copy { position: absolute; top: 6px; right: 6px; font-size: 12px; padding: 3px 8px; border-radius: 5px; border: 1px solid #475569; background: #1e293b; color: #e2e8f0; cursor: pointer; }
+  .note, .warn, .ok { border-left: 4px solid; border-radius: 6px; padding: 10px 14px; margin: 14px 0; }
+  .note { background: var(--soft); border-color: var(--accent); }
+  .warn { background: var(--warn); border-color: var(--warnline); }
+  .ok { background: var(--ok); border-color: var(--okline); }
+  table { width: 100%; border-collapse: collapse; margin: 12px 0; font-size: .95rem; }
+  th, td { border: 1px solid var(--line); padding: 8px 10px; text-align: left; vertical-align: top; }
+  th { background: #f9fafb; }
+  /* Claude / ChatGPT tabs (no JavaScript needed) */
+  .tabs { border: 1px solid var(--line); border-radius: 10px; margin: 14px 0; overflow: hidden; }
+  .tabs > input { position: absolute; opacity: 0; pointer-events: none; }
+  .tabs > label { display: inline-block; padding: 8px 16px; cursor: pointer; font-weight: 600; color: var(--muted); border-bottom: 3px solid transparent; }
+  .tabs > input:focus-visible + label { outline: 2px solid var(--accent); }
+  .tabs > .panel { display: none; padding: 4px 16px 10px; border-top: 1px solid var(--line); }
+  .tabs > input:nth-of-type(1):checked ~ .panel:nth-of-type(1),
+  .tabs > input:nth-of-type(2):checked ~ .panel:nth-of-type(2) { display: block; }
+  .tabs > input:checked + label { color: var(--accent); border-bottom-color: var(--accent); }
+  .owner { background: #faf5ff; border: 1px dashed #c084fc; border-radius: 10px; padding: 4px 16px 10px; }
+  kbd { font: 12px ui-monospace, monospace; border: 1px solid #d1d5db; border-bottom-width: 2px; border-radius: 4px; padding: 0 5px; background: #fff; }
+  footer { color: var(--muted); font-size: .85rem; margin-top: 3em; border-top: 1px solid var(--line); padding-top: 1em; }
+  @media print {
+    body { background: #fff; } main { padding: 0; } button.copy, nav.toc { display: none; }
+    .tabs > .panel { display: block !important; } .tabs > label { display: none; }
+    .tabs > .panel::before { content: attr(data-name); font-weight: 700; display: block; margin-top: 8px; }
+    h2 { break-before: page; } pre { white-space: pre-wrap; }
+  }
+</style>
+</head>
+<body>
+<main>
+<h1>Trip Planner: planner's guide</h1>
+<p class="lead">From a list of Google Maps links to a private, shareable trip map: step by step, using Claude or ChatGPT.</p>
+
+<div class="flow" aria-label="The process at a glance">
+  <div><b>1 · Collect</b>Google Maps links for hotels and places</div>
+  <div><b>2 · Create</b><code>npm run new-trip</code> answers a few questions</div>
+  <div><b>3 · Plan</b>Paste the brief into Claude or ChatGPT and refine</div>
+  <div><b>4 · Check</b>Save the reply; <code>npm run check-reply</code></div>
+  <div><b>5 · Publish</b><code>npm run publish-trip</code> gives a private link</div>
+  <div><b>6 · Share</b>Send the link; update or revoke any time</div>
+</div>
+
+<nav class="toc" aria-label="Contents">
+  <strong>Contents</strong>
+  <ol>
+    <li><a href="#setup">One-time setup</a> (about 20 minutes, once per computer)</li>
+    <li><a href="#plan">Plan and publish a trip</a> (each trip)</li>
+    <li><a href="#update">Update, re-share or revoke a trip</a></li>
+    <li><a href="#trouble">If something goes wrong</a></li>
+    <li><a href="#privacy">Privacy: what's shared and what isn't</a></li>
+    <li><a href="#cheatsheet">Command cheat sheet</a></li>
+  </ol>
+</nav>
+
+<div class="note"><strong>How it works.</strong> The trip site shows itineraries on a map, but the <em>thinking</em> happens in your own chatbot (Claude Pro or ChatGPT). No AI or map keys are needed. You run a few short commands on your computer to prepare the trip, check the chatbot's plan and publish it. Every command below is typed in a terminal window, inside the <code>trip_planner</code> folder.</div>
+
+<!-- ===================================================================== -->
+<h2 id="setup">1. One-time setup</h2>
+<p>Do this once on each computer you plan trips from. If it's already done, skip to <a href="#plan">Plan and publish a trip</a>.</p>
+
+<div class="step"><div class="num">A1</div><div>
+<h3>Check what you need</h3>
+<table>
+  <tr><th>You need</th><th>Why</th><th>How to check</th></tr>
+  <tr><td>A terminal: <strong>Windows with WSL (Ubuntu)</strong>, or a Mac or Linux computer</td><td>The commands run there</td><td>Windows: open the <em>Ubuntu</em> app from the Start menu</td></tr>
+  <tr><td><strong>Node.js 24</strong> or later</td><td>Runs the trip commands</td><td><code>node -v</code> should print <code>v24…</code> or higher</td></tr>
+  <tr><td><strong>git</strong></td><td>Downloads the code</td><td><code>git --version</code></td></tr>
+  <tr><td>A <strong>Claude Pro</strong> or <strong>ChatGPT</strong> account</td><td>Does the planning</td><td>You can sign in at claude.ai or chatgpt.com</td></tr>
+  <tr><td>The site's <strong>admin passcode</strong></td><td>Needed to publish</td><td>Ask the site owner (see the owner-only box below)</td></tr>
+</table>
+<p>If Node.js is missing or older than 24, install it with <a href="https://github.com/nvm-sh/nvm">nvm</a>:</p>
+<pre><code>curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/master/install.sh | bash
+# close and reopen the terminal, then:
+nvm install 24</code></pre>
+</div></div>
+
+<div class="step"><div class="num">A2</div><div>
+<h3>Get the code and install it</h3>
+<pre><code>cd ~
+git clone https://github.com/chrischoo/trip_planner.git
+cd trip_planner
+npm install</code></pre>
+<p>Already have it? Get the latest version instead:</p>
+<pre><code>cd ~/trip_planner
+git switch main
+git pull
+npm install</code></pre>
+<div class="ok">From here on, every command assumes you are in the <code>~/trip_planner</code> folder. If a command says it can't find something, run <code>cd ~/trip_planner</code> first.</div>
+</div></div>
+
+<div class="step"><div class="num">A3</div><div>
+<h3>Save the Planning Instructions in your chatbot (once)</h3>
+<p>The Planning Instructions teach the chatbot the rules (day loops, opening hours, where to arrive at lakes and islands, and so on) and the exact reply format the site needs. You save them once in a <em>Project</em>, so each new trip only needs the trip data.</p>
+<pre><code>npm run briefs</code></pre>
+<p>This writes <code>briefs/planning-instructions-claude.md</code> and <code>briefs/planning-instructions-chatgpt.md</code>. Open the one for your chatbot. Windows users can open the folder from File Explorer at <code>\\wsl$\Ubuntu\home\&lt;your-user&gt;\trip_planner\briefs</code>, or run <code>code briefs</code> if you use VS Code. Then copy <strong>everything</strong> in the file.</p>
+<div class="tabs">
+  <input type="radio" name="t-setup" id="t-setup-c" checked><label for="t-setup-c">Claude</label>
+  <input type="radio" name="t-setup" id="t-setup-g"><label for="t-setup-g">ChatGPT</label>
+  <div class="panel" data-name="Claude">
+    <ol>
+      <li>Go to <strong>claude.ai</strong> → <strong>Projects</strong> → <strong>Create project</strong>, and name it, for example, "Trip planning".</li>
+      <li>Open the project's <strong>instructions</strong> setting, paste the whole file, and save.</li>
+    </ol>
+  </div>
+  <div class="panel" data-name="ChatGPT">
+    <ol>
+      <li>Go to <strong>chatgpt.com</strong> → <strong>Projects</strong> → <strong>New project</strong>, and name it, for example, "Trip planning".</li>
+      <li>Open the project's <strong>instructions</strong>, paste the whole file, and save.</li>
+    </ol>
+    <p>No Projects on your plan? Skip this step and use the <em>full</em> brief in step B3. It contains the instructions too.</p>
+  </div>
+</div>
+<div class="note">The instructions have a version number in their first line (currently <strong>v2</strong>). If the chatbot ever says your instructions are out of date, run <code>npm run briefs</code> again and replace the text in your Project.</div>
+</div></div>
+
+<div class="owner">
+<h3>Owner only: set or change the admin passcode</h3>
+<p>Publishing needs the admin passcode. Only its scrambled form (a "hash") is stored in Vercel, never the passcode itself. To set or change it, use a passcode of at least 12 characters:</p>
+<pre><code>npm run hash-passcode
+vercel env add ADMIN_PASSCODE_HASH --environment production --sensitive --force</code></pre>
+<p>Paste the long value that starts with <code>scrypt$</code> when asked. Then redeploy: Vercel → Project → Deployments → ⋯ → <em>Redeploy</em>. Give the passcode, not the hash, to anyone who should be able to publish. Changing it locks out everyone who knew the old one.</p>
+</div>
+
+<!-- ===================================================================== -->
+<h2 id="plan">2. Plan and publish a trip</h2>
+
+<div class="step"><div class="num">B1</div><div>
+<h3>Collect the Google Maps links</h3>
+<p>You need a link for <strong>each hotel</strong>, <strong>each place to visit</strong> and, if your last day ends there, <strong>the airport</strong> (or another departure point).</p>
+<ul>
+  <li><strong>On a phone:</strong> open the place in Google Maps → <strong>Share</strong> → <strong>Copy link</strong>. You get a short <code>maps.app.goo.gl/…</code> link, which is fine.</li>
+  <li><strong>On a computer:</strong> click the place in Google Maps, then copy the address from the browser's address bar (it starts with <code>https://www.google.com/maps/place/…</code>), or use <strong>Share → Copy link</strong>.</li>
+</ul>
+<p>Keep them in a note. You'll paste the place links all at once, in any format: one per line, numbered, or all on one line.</p>
+<div class="warn">Paste links to <strong>individual places</strong>, not a saved list or a directions link. Those can't be read.</div>
+</div></div>
+
+<div class="step"><div class="num">B2</div><div>
+<h3>Create the trip</h3>
+<pre><code>npm run new-trip</code></pre>
+<p>Answer the questions. Press <kbd>Enter</kbd> to accept the suggestion shown in [brackets]. Times can be typed as <code>9:00 AM</code> or <code>14:30</code>.</p>
+<table>
+  <tr><th>Question</th><th>What to enter</th></tr>
+  <tr><td>Trip name, first and last day</td><td>Dates as <code>2026-12-22</code>. Trips can be up to 21 days.</td></tr>
+  <tr><td>Hotel: paste its link</td><td>The hotel's Google Maps link, then its name, check-in and check-out dates and times. If you move hotels, answer <strong>y</strong> to "Add another hotel?". The day you move becomes a <em>transfer day</em> (old hotel → new hotel).</td></tr>
+  <tr><td>Does the first day start somewhere else?</td><td><strong>y</strong> if you arrive from the airport that day, then paste its link.</td></tr>
+  <tr><td>Does the last day end somewhere else?</td><td><strong>y</strong> for the departure airport. Paste its link, then the time you want to be there.</td></tr>
+  <tr><td>Places</td><td>Paste all the place links, then press <kbd>Enter</kbd> on an empty line. Each is listed with a number. Duplicates are skipped.</td></tr>
+  <tr><td>Must-do places</td><td>Their numbers, for example <code>2,5</code>, or <kbd>Enter</kbd> for none.</td></tr>
+  <tr><td>Pace, meals, anything else, chatbot</td><td>Pace changes the gap between stops (relaxed 20 min, balanced 10, packed 5). "Anything else" is free text, e.g. "travelling with kids".</td></tr>
+</table>
+<p>It then checks how far each place is from a road. Lakes, islands and big parks are often pinned in their middle:</p>
+<pre class="out">⚠ Taal Lake: pin is 5.5 km from a road; the chatbot will suggest where to arrive</pre>
+<p>That's expected: the chatbot will suggest an entrance, car park or port to drive to. At the end you'll see a summary of each day and the files it made:</p>
+<pre class="out">=== Trip created: Luzon in December (5 days, 8 places) ===
+  Tue, Dec 22: Hotel name (loop)
+  …
+  Sat, Dec 26: Hotel name → Airport name
+
+Files (private, never committed):
+  briefs/t_luzon_in_december_ab12.trip.json             ← your trip data
+  briefs/t_luzon_in_december_ab12-brief-data-only.md    ← paste into a new chat in your Project
+  briefs/t_luzon_in_december_ab12-brief-full-claude.md  ← or paste this into any chat</pre>
+<div class="note">Your trip's ID (<code>t_luzon_in_december_ab12</code> in this example) is in every file name. The next steps use it, so keep the summary handy. The commands to run next are printed at the bottom, ready to copy.</div>
+</div></div>
+
+<div class="step"><div class="num">B3</div><div>
+<h3>Plan with your chatbot</h3>
+<div class="tabs">
+  <input type="radio" name="t-plan" id="t-plan-c" checked><label for="t-plan-c">Claude</label>
+  <input type="radio" name="t-plan" id="t-plan-g"><label for="t-plan-g">ChatGPT</label>
+  <div class="panel" data-name="Claude">
+    <ol>
+      <li>Open your <strong>Trip planning</strong> project in Claude and start a <strong>new chat inside it</strong>.</li>
+      <li>Open <code>briefs/&lt;trip-id&gt;-brief-data-only.md</code>, copy everything, paste it into the chat and send it.<br>
+      <em>No Project?</em> Paste <code>briefs/&lt;trip-id&gt;-brief-full-claude.md</code> into any new chat instead.</li>
+    </ol>
+  </div>
+  <div class="panel" data-name="ChatGPT">
+    <ol>
+      <li>Open your <strong>Trip planning</strong> project in ChatGPT and start a <strong>new chat inside it</strong>.</li>
+      <li>Open <code>briefs/&lt;trip-id&gt;-brief-data-only.md</code>, copy everything, paste it into the chat and send it.<br>
+      <em>No Project?</em> Paste <code>briefs/&lt;trip-id&gt;-brief-full-chatgpt.md</code> into any new chat instead.</li>
+    </ol>
+  </div>
+</div>
+<p>The chatbot checks the trip data, asks questions, and proposes a day-by-day plan ending in a block of JSON. Then talk it through: "move Rizal Park to Wednesday", "less driving on day 1", "add a dinner stop", and so on. Each time it shows a full plan, it ends with the complete JSON again.</p>
+<div class="warn"><strong>Changing dates, hotels or the airport?</strong> Don't just tell the chatbot. Those come from your trip data, and the chatbot is instructed not to change them itself. Run <code>npm run new-trip</code> again with the new details, paste the new <em>data-only</em> brief into the same chat, and say "here's the updated trip data".</div>
+<p>When you're happy, make sure the last reply ends with the JSON. If not, ask: <em>"Please send the complete trip-plan JSON."</em></p>
+</div></div>
+
+<div class="step"><div class="num">B4</div><div>
+<h3>Save the chatbot's reply to a file</h3>
+<ol>
+  <li>Use the chatbot's <strong>Copy</strong> button under the final reply. Copying the whole reply is fine; the JSON is found automatically.</li>
+  <li>Create the file <code>briefs/&lt;trip-id&gt;.plan.md</code> and paste into it. For example, in VS Code:
+  <pre><code>code briefs/&lt;trip-id&gt;.plan.md</code></pre>
+  Or in the terminal (press <kbd>Ctrl</kbd>+<kbd>O</kbd>, <kbd>Enter</kbd> to save, then <kbd>Ctrl</kbd>+<kbd>X</kbd> to exit):
+  <pre><code>nano briefs/&lt;trip-id&gt;.plan.md</code></pre></li>
+</ol>
+</div></div>
+
+<div class="step"><div class="num">B5</div><div>
+<h3>Check the plan</h3>
+<pre><code>npm run check-reply -- briefs/&lt;trip-id&gt;.plan.md briefs/&lt;trip-id&gt;.trip.json</code></pre>
+<p>A good result looks like this:</p>
+<pre class="out">✓ Valid trip-plan that matches the trip data
+  5 days, 10 places scheduled, 2 added by the assistant, 4 arrival points suggested, 0 unscheduled</pre>
+<p>If it lists problems, copy them back to the chatbot:</p>
+<pre class="out">My app found these problems:
+  - 2026-12-26: should run h1 → h2, got h1 → c3
+Please fix them and send the complete trip-plan JSON again.</pre>
+<p>Save the new reply over the same <code>.plan.md</code> file and check again. Lines starting with <strong>⚠</strong> are warnings: worth reading, but they don't stop publishing. See <a href="#trouble">If something goes wrong</a> for what each message means.</p>
+</div></div>
+
+<div class="step"><div class="num">B6</div><div>
+<h3>Publish</h3>
+<pre><code>npm run publish-trip -- briefs/&lt;trip-id&gt;.plan.md briefs/&lt;trip-id&gt;.trip.json --target https://trip-planner-seven-wine.vercel.app</code></pre>
+<p>Enter the admin passcode when asked (nothing appears as you type). The command checks the plan, draws each day's route, and uploads it:</p>
+<pre class="out">Routed Tue, Dec 22: 186 min driving without traffic (osrm-fossgis)
+…
+Published (blob storage): https://trip-planner-seven-wine.vercel.app/s/k7Qx9mP2vB4nR8tZ1wYc3a
+Link details saved in briefs/&lt;trip-id&gt;.share.json (git-ignored).</pre>
+<div class="note">The link is long and random on purpose. It can't be guessed, and the site itself shows visitors nothing without it.</div>
+</div></div>
+
+<div class="step"><div class="num">B7</div><div>
+<h3>Open it and share it</h3>
+<p>Open the link on your phone. Each day shows:</p>
+<ul>
+  <li>the route on the map, from the <strong>hotel</strong> through numbered stops to the hotel or the <strong>airport</strong> on the last day;</li>
+  <li>a timeline with arrival times, opening hours (when known) and the chatbot's notes;</li>
+  <li><strong>Navigate the day in Google Maps</strong> (the whole route, start to end), <strong>Navigate here</strong> for one stop, and <strong>Open place</strong>;</li>
+  <li><strong>Print / Save as PDF</strong>.</li>
+</ul>
+<p>Share the link in your family chat or by message. Anyone with the link can view the trip; they can't change it.</p>
+</div></div>
+
+<!-- ===================================================================== -->
+<h2 id="update">3. Update, re-share or revoke a trip</h2>
+<table>
+  <tr><th>To…</th><th>Do this</th></tr>
+  <tr><td><strong>Change the plan</strong></td><td>Ask the chatbot for changes (B3), save the reply (B4), check it (B5), then run the same publish command again. The <strong>same link</strong> updates; viewers see the new version when they reload.
+  <pre><code>npm run publish-trip -- briefs/&lt;trip-id&gt;.plan.md briefs/&lt;trip-id&gt;.trip.json</code></pre></td></tr>
+  <tr><td><strong>Turn the link off</strong></td><td>The link stops working immediately.
+  <pre><code>npm run publish-trip -- --revoke briefs/&lt;trip-id&gt;.trip.json</code></pre></td></tr>
+  <tr><td><strong>Replace a link that was shared too widely</strong></td><td>Revoke it (above), then publish with <code>--new</code> to get a fresh link, and send that only to the people you want.
+  <pre><code>npm run publish-trip -- briefs/&lt;trip-id&gt;.plan.md briefs/&lt;trip-id&gt;.trip.json --new --target https://trip-planner-seven-wine.vercel.app</code></pre></td></tr>
+  <tr><td><strong>Change dates, hotels or places</strong></td><td>Run <code>npm run new-trip</code> again (it makes a new trip ID), paste its data-only brief into the chat, and continue from B3. Publish under the new trip; revoke the old link if you'd shared it.</td></tr>
+</table>
+
+<!-- ===================================================================== -->
+<h2 id="trouble">4. If something goes wrong</h2>
+<table>
+  <tr><th>Message</th><th>What it means</th><th>What to do</th></tr>
+  <tr><td><code>Start/end location ids look like "h1"</code></td><td>The chatbot ended (or started) a day at a place it added itself, e.g. an airport.</td><td>If you really end there, run <code>new-trip</code> again and answer <strong>y</strong> to the departure-point question. Otherwise ask the chatbot to "use only the start and end points in my trip data".</td></tr>
+  <tr><td><code>… missing from the plan</code> / <code>not a trip date</code> / <code>should run h1 → h2</code></td><td>The plan's dates or hotels don't match your trip data. Usually something changed in the chat.</td><td>Update the trip data with <code>new-trip</code> (see the warning in B3), or paste the problems back to the chatbot.</td></tr>
+  <tr><td><code>No trip-plan JSON found</code></td><td>The saved reply has no plan block.</td><td>Ask: "Please send the complete trip-plan JSON", then save that reply.</td></tr>
+  <tr><td><code>The JSON isn't valid … it may be cut off</code></td><td>Very long trips can be cut off mid-reply.</td><td>Ask: "Please send only the complete trip-plan JSON, with no explanation, and keep the notes short." Save that reply. (Combining a plan sent in parts isn't supported yet.)</td></tr>
+  <tr><td><code>Format problems: … Use 24-hour "HH:MM"</code> and similar</td><td>The chatbot used the wrong format somewhere.</td><td>Paste the lines back to the chatbot and ask it to fix them.</td></tr>
+  <tr><td>Chatbot says your instructions are out of date</td><td>A newer Planning Instructions version exists.</td><td>Run <code>npm run briefs</code> and replace the text in your Project (setup step A3).</td></tr>
+  <tr><td><code>Publish failed: HTTP 401</code></td><td>Wrong passcode.</td><td>Re-run and type it carefully. Ask the owner if it was changed.</td></tr>
+  <tr><td><code>Publish failed: HTTP 429</code></td><td>Too many wrong passcodes.</td><td>Wait 15 minutes, then try again.</td></tr>
+  <tr><td><code>All routing servers failed</code></td><td>The free route service is busy or down.</td><td>Wait a few minutes and run the publish command again.</td></tr>
+  <tr><td><code>⚠ … far from road</code> when publishing</td><td>A stop has no arrival point and its pin is far from a road.</td><td>Ask the chatbot to suggest an arrival point for that place, save, check and publish again.</td></tr>
+  <tr><td>"This link isn't available" on the trip page</td><td>The link was revoked, replaced, or mistyped.</td><td>Use the latest link (it's in <code>briefs/&lt;trip-id&gt;.share.json</code>), or publish again.</td></tr>
+  <tr><td>Map is blank or grey</td><td>Usually a slow connection.</td><td>Reload the page. The timeline still works without the map.</td></tr>
+  <tr><td><code>command not found</code> / <code>Cannot find module</code></td><td>Not in the project folder, or not installed.</td><td><code>cd ~/trip_planner</code>, then <code>npm install</code>.</td></tr>
+</table>
+
+<!-- ===================================================================== -->
+<h2 id="privacy">5. Privacy: what's shared and what isn't</h2>
+<ul>
+  <li><strong>The <code>briefs/</code> folder stays on your computer.</strong> Your trip data, plans and links are never committed to the (public) code repository.</li>
+  <li><strong>Anyone with a trip link</strong> sees that trip's map and timeline, <strong>including the hotel's and airport's names and locations</strong>. They don't see your other trips, unscheduled places, the chatbot's questions, or anything you haven't published.</li>
+  <li><strong>The site's home page shows nothing</strong> ("This is a private site"), and search engines are told not to index it.</li>
+  <li><strong>Pasting a brief into Claude or ChatGPT</strong> shares your hotel and places with Anthropic or OpenAI, under your account's terms.</li>
+  <li><strong>If a link spreads further than you wanted</strong>, revoke it and publish a new one (section 3).</li>
+</ul>
+
+<!-- ===================================================================== -->
+<h2 id="cheatsheet">6. Command cheat sheet</h2>
+<p>Run in <code>~/trip_planner</code>. Replace <code>&lt;trip-id&gt;</code> with your trip's ID.</p>
+<table>
+  <tr><th>Command</th><th>What it does</th></tr>
+  <tr><td><code>npm run new-trip</code></td><td>Create a trip by answering questions; writes the trip file and briefs</td></tr>
+  <tr><td><code>npm run briefs</code></td><td>Regenerate the Planning Instructions files</td></tr>
+  <tr><td><code>npm run briefs -- briefs/&lt;trip-id&gt;.trip.json</code></td><td>Regenerate a trip's briefs</td></tr>
+  <tr><td><code>npm run check-reply -- briefs/&lt;trip-id&gt;.plan.md briefs/&lt;trip-id&gt;.trip.json</code></td><td>Check a saved chatbot reply</td></tr>
+  <tr><td><code>npm run publish-trip -- briefs/&lt;trip-id&gt;.plan.md briefs/&lt;trip-id&gt;.trip.json --target https://trip-planner-seven-wine.vercel.app</code></td><td>Publish (first time), or update the same link</td></tr>
+  <tr><td><code>… --new</code></td><td>Publish with a fresh link</td></tr>
+  <tr><td><code>npm run publish-trip -- --revoke briefs/&lt;trip-id&gt;.trip.json</code></td><td>Turn the link off</td></tr>
+  <tr><td><code>git pull &amp;&amp; npm install</code></td><td>Get the latest version of the tools</td></tr>
+</table>
+
+<footer>Trip Planner · planner's guide · last updated 2026-12-07 · Source: <code>docs/planner-guide.html</code> in the project repository (requirements in <code>PRD.md</code>).</footer>
+</main>
+<script>
+  // Copy buttons for command blocks (not for example output).
+  for (const pre of document.querySelectorAll("pre:not(.out)")) {
+    const b = document.createElement("button");
+    b.className = "copy"; b.type = "button"; b.textContent = "Copy";
+    b.addEventListener("click", async () => {
+      const text = pre.querySelector("code")?.innerText ?? pre.innerText;
+      try { await navigator.clipboard.writeText(text.replace(/^Copy$/m, "").trim()); b.textContent = "Copied"; }
+      catch { b.textContent = "Select and copy"; }
+      setTimeout(() => (b.textContent = "Copy"), 1500);
+    });
+    pre.appendChild(b);
+  }
+</script>
+</body>
+</html>
