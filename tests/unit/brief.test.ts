@@ -61,7 +61,7 @@ describe("Planning Instructions (§9.1, F30)", () => {
     const { version, markdown } = buildInstructions({ assistant });
     expect(version).toBe(1);
     expect(markdown).toMatch(/^# Trip Planner: Planning Instructions v1/);
-    for (const needle of ["transfer", "roadDistanceM", "Don't guess", "Never put hotel names", "exactly one ```json", "trip-plan"]) {
+    for (const needle of ["source of truth", "don't encode them in the JSON yourself", "transfer", "roadDistanceM", "Don't guess", "Never put hotel names", "exactly one ```json", "trip-plan"]) {
       expect(markdown).toContain(needle);
     }
     for (const re of DENY) expect(markdown, String(re)).not.toMatch(re);

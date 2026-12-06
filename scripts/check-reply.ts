@@ -64,9 +64,15 @@ for (const p of input.places) {
     warnings.push(`${p.id} ${p.name}: far from road (${p.roadDistanceM} m) but no arrival point suggested`);
   }
 }
-const hotelNames = input.locations.map((l) => l.name.split(" (")[0].toLowerCase());
-const texts = [plan.summary ?? "", ...plan.days.flatMap((d) => [d.title ?? "", d.notes ?? "", ...d.stops.map((s) => s.note ?? "")])].join(" ").toLowerCase();
-for (const h of hotelNames) if (texts.includes(h)) warnings.push(`a note mentions "${h}" (hotel names are hidden from viewers)`);
+// Whole-name, whole-word match only (a plain substring search flagged "the hotel before" as "Hotel B").
+const escape = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+const hotelNames = input.locations.map((l) => l.name.split(" (")[0].trim()).filter((n) => n.length >= 3);
+const texts = [plan.summary ?? "", ...plan.days.flatMap((d) => [d.title ?? "", d.notes ?? "", ...d.stops.map((s) => s.note ?? "")])].join(" \n ");
+for (const h of hotelNames) {
+  if (new RegExp(`(?<![\\p{L}\\p{N}])${escape(h)}(?![\\p{L}\\p{N}])`, "iu").test(texts)) {
+    warnings.push(`a note mentions "${h}" (hotel names are hidden from viewers)`);
+  }
+}
 
 console.log(problems.length ? "✗ Valid format, but reference problems:" : "✓ Valid trip-plan that matches the trip data");
 for (const p of problems) console.log(`  - ${p}`);
