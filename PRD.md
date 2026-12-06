@@ -166,10 +166,12 @@ The check for "sign out of all devices" (`sessionVersion`) is cached in memory f
 - Trips are stored **on the server** (§18.4), so the same trips appear on every device where the planner is signed in. The browser keeps an IndexedDB cache for speed. Edits are saved automatically with a short delay, and a "Saved / Saving… / Offline, changes kept locally" status is shown.
 - **Conflicts:** each trip record has a `revision` number, and saves are **conditional writes** (§18.4). A save based on an outdated revision (for example the same trip open on a laptop and a phone) is rejected. The planner then chooses "Keep this device's version" or "Load the latest", so nothing is silently overwritten.
 - **Saving rules (the storage write budget, §18.4):**
-  - Autosave waits for **5 seconds without edits**. It also saves when the planner leaves the page or switches tabs.
+  - Autosave waits for **5 seconds without edits**, but runs **at most once every 30 seconds** (D17). It always saves when the planner leaves the page or switches tabs. The Hobby plan allows only 2,000 writes a month, and running out **blocks** storage until the period resets (M0 spike).
   - Each save is **one write** of the trip document.
   - `trips/index.json` is rewritten only when the name, dates, status or share state change.
   - Unsaved edits are kept in IndexedDB until the server confirms the save.
+- **Route lines (D17):** full-detail route lines (~10–25 KB per day) are kept only for the **active** and **published** plan versions. Older versions drop them, and they are recomputed if those versions are reopened.
+- **Normal flows never call Blob `list()`**, which counts as an advanced operation. The dashboard reads `trips/index.json`.
 - **Plan version cap:** up to **50 plan versions** are kept per trip. When there are more, the oldest are removed, except the published version and any version the planner has starred.
 
 ## 7. Setup wizard (questions asked at the start)
@@ -910,7 +912,15 @@ type ViewerSnapshot = {
 ## 21. Open questions, risks and decisions
 
 ### Open questions
-None block development. All earlier open questions were resolved on 2026-12-07 (D11–D14).
+1. **"Area" places and arrival points (from the M0 routing spike).** Google pins large places (lakes, islands, forests, parks) in their **middle**. For 4 of the 8 first-trip places, the nearest road is 1.6–8.1 km from the pin: Talim Island 8.1 km (needs a boat), Taal Lake 5.5 km, Makiling 2.5 km, La Mesa Watershed 1.6 km. Routing to the pin gives misleading drive times. **Recommended:**
+   - (a) The app flags any place more than 500 m from a road: "⚠ Far from road; set an arrival point".
+   - (b) Each place gets an optional **arrival point** (entrance, car park or port), set by pasting a Google link or dropping a pin. Routing goes to the arrival point.
+   - (c) The Planning Instructions ask the chatbot to suggest an arrival point, with coordinates, for large areas. The `trip-plan` stop gets an optional `arrival` field.
+   - (d) A boat crossing is treated as part of the visit time (no separate boat mode).
+
+   *Decision needed before the planner screens (M1).*
+
+Earlier open questions were resolved on 2026-12-07 (D11–D14).
 
 ### Accepted risks
 1. **Forwarded links:** with link-only access, a forwarded link works for whoever receives it. The mitigation is regenerating the link. Revisit if viewer passcodes or per-person links become necessary (both are easy additions on top of §14).
@@ -938,6 +948,7 @@ None block development. All earlier open questions were resolved on 2026-12-07 (
 | D14 | **Opening hours and inputs:** show hours where known and stay silent otherwise. Traffic factors stay ×1.2 / ×1.5 / ×1.8. Only individual Google Maps place links are supported (no saved lists). | 2026-12-07 |
 | D15 | **Storage safeguards:** cache-bypassing reads, ETag conditional writes, a write budget, Trash with a 30-day expiry, a 50-version cap, and access checked in every handler as well as `proxy.ts` (§6.2, §18.4). | 2026-12-07 |
 | D16 | **Link test sample:** the 8 real place links for the first trip are enough for M0 (all parse, 8/8). A larger sample, including `maps.app.goo.gl` short links, is deferred to a later testing pass. | 2026-12-07 |
+| D17 | **Storage budget and route lines (M0 spike):** autosave at most once every 30 s; full route lines only on the active and published versions; no `list()` in normal flows; check Blob usage monthly. Cache-bypassed reads, conditional writes and immediate revocation are confirmed working (local and inside Vercel). Both keyless OSRM servers work from Vercel and give identical routes. Report: `docs/spikes/m0-storage-routing.md`. | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
@@ -1143,6 +1154,8 @@ trip_planner/
 │  ├─ providers/                  # [C15] routing, geocoding, tiles, place info, registry
 │  └─ storage/                    # [C16] StorageProvider: Vercel Blob (prod/preview) + in-memory
 ├─ scripts/hash-passcode.ts       # [C03]
+├─ scripts/spikes/                # M0 checks: blob-check.ts (preview store only), routing-check.ts
+├─ docs/spikes/                   # spike reports (findings behind decisions, e.g. D17)
 ├─ .github/workflows/ci.yml       # lint, typecheck, unit tests on every PR (§23.9)
 └─ tests/{unit,e2e,fixtures}/     # §23.9; fixtures = real links + real chatbot replies
 ```
@@ -1510,6 +1523,7 @@ flowchart LR
 | Change the passcode | New hash → update the environment variable → redeploy |
 | Sign out every device | "Sign out of all devices" in the app, or rotate `SESSION_SECRET` |
 | Check for errors | Vercel → Project → Logs (logs contain no tokens or trip content) |
+| **Watch storage usage (monthly)** | Vercel → Usage → Blob. Advanced operations (writes) are limited to **2,000/month** on Hobby, and running out blocks storage. If usage nears the limit, lengthen the autosave throttle or move `trips/*` to a free-tier key–value store behind `StorageProvider` (§18.4). See `docs/spikes/m0-storage-routing.md`. |
 | Back up | Settings → "Export all trips" |
 | Roll back a bad release | Vercel → Deployments → promote the previous deployment |
 | Restore a deleted trip | Dashboard → Trash → Restore (within 30 days) |
