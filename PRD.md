@@ -746,6 +746,7 @@ Viewers can open a published trip **without a signal**, once they have opened it
 | `POST /api/trips/:id/share/regenerate` | Planner | New token; old one deleted |
 | `DELETE /api/trips/:id/share` | Planner | Revoke |
 | `POST /api/expand-link` | Planner | Short-link expansion |
+| `POST` / `DELETE /api/admin/publish` | Planner (admin passcode as a Bearer header; rate-limited) | **Interim (D19)** until the planner screens exist. `POST` creates or updates a share from a `ViewerSnapshot` (validated against the strict allow-list); `DELETE` revokes it. Used by `npm run publish-trip`. Replaced by `/api/trips/:id/share/*` in M1. |
 | `POST /api/route` | Planner | Routing proxy with caching and fallback |
 | `POST /api/trips/:id/restore` | Planner | Restore a trip from Trash |
 | `GET /s/:token` (static page shell) | Link holder | Viewer app shell with no data. It loads the snapshot from `/api/view/:token` and works offline (§14.5). |
@@ -967,6 +968,7 @@ None block development. All open questions are resolved (D11–D14, D18).
 | D16 | **Link test sample:** the 8 real place links for the first trip are enough for M0 (all parse, 8/8). A larger sample, including `maps.app.goo.gl` short links, is deferred to a later testing pass. | 2026-12-07 |
 | D17 | **Storage budget and route lines (M0 spike):** autosave at most once every 30 s; full route lines only on the active and published versions; no `list()` in normal flows; check Blob usage monthly. Cache-bypassed reads, conditional writes and immediate revocation are confirmed working (local and inside Vercel). Both keyless OSRM servers work from Vercel and give identical routes. Report: `docs/spikes/m0-storage-routing.md`. | 2026-12-07 |
 | D18 | **Area places and arrival points (from the M0 routing spike):** when a place is added, the app checks how far its pin is from the nearest road and warns if it is more than 500 m. Each place can have an optional **arrival point** (entrance, car park or port), set by link or pin, or suggested by the chatbot and reviewed. Routing and navigation use the arrival point. Boat crossings count as part of the visit time; there is no boat travel mode. Affects the first trip's Talim Island, Taal Lake, Makiling and La Mesa Watershed. | 2026-12-07 |
+| D19 | **Interim publishing for the first trip:** before the planner screens exist, the planner publishes with `npm run publish-trip`. It checks the plan, routes each day (keyless OSRM), builds the viewer snapshot locally (hotels hidden; it stops if a hotel name appears and warns on parts of one), and sends it to `/api/admin/publish` with the admin passcode. The viewer page (`/s/<token>`, `/api/view/<token>`) is the real M1 implementation. Pre-publish warnings also flag two-word pieces of hotel names (e.g. "Bayview Plaza"). | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
