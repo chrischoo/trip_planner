@@ -1,32 +1,30 @@
-// C18 Navigation link builder (PRD §15.1). Pure, keyless Google Maps URLs.
-// Viewer links never include a hotel: no origin (Google uses the viewer's location), destination = last stop.
+// C18 Navigation link builder (PRD §15.1, D20). Pure, keyless Google Maps URLs.
 import type { Pt } from "../geo/polyline";
 
 const BASE = "https://www.google.com/maps/dir/?api=1";
 const ll = (p: Pt) => `${p.lat},${p.lng}`;
 
+/** Directions from the viewer's current location to one point. */
 export function stopLink(p: Pt): string {
   return `${BASE}&destination=${encodeURIComponent(ll(p))}&travelmode=driving`;
 }
 
 /**
- * Viewer day links. Google limits waypoints (about 3 on mobile browsers), so long days are split into legs;
- * each later leg starts where the previous one ended.
+ * The whole day: start point → every stop in order → end point (D20).
+ * Google limits waypoints (about 3 on mobile browsers), so long days are split into joined-up legs:
+ * each leg starts where the previous one ended.
  */
-export function viewerDayLinks(stops: Pt[], maxWaypoints = 3): { label: string; url: string }[] {
-  if (!stops.length) return [];
-  const per = maxWaypoints + 1; // waypoints + destination
+export function dayLinks(start: Pt, stops: Pt[], end: Pt, maxWaypoints = 3): { label: string; url: string }[] {
+  const pts = [start, ...stops, end];
   const out: { label: string; url: string }[] = [];
-  for (let i = 0; i < stops.length; i += per) {
-    const chunk = stops.slice(i, i + per);
-    const dest = chunk.at(-1)!;
-    const wps = chunk.slice(0, -1);
-    let url = BASE;
-    if (i > 0) url += `&origin=${encodeURIComponent(ll(stops[i - 1]))}`;
-    url += `&destination=${encodeURIComponent(ll(dest))}`;
+  let i = 0;
+  while (i < pts.length - 1) {
+    const last = Math.min(i + maxWaypoints + 1, pts.length - 1);
+    const wps = pts.slice(i + 1, last);
+    let url = `${BASE}&origin=${encodeURIComponent(ll(pts[i]))}&destination=${encodeURIComponent(ll(pts[last]))}`;
     if (wps.length) url += `&waypoints=${encodeURIComponent(wps.map(ll).join("|"))}`;
-    url += "&travelmode=driving";
-    out.push({ label: stops.length > per ? `Leg ${out.length + 1}` : "Navigate the day", url });
+    out.push({ label: "", url: `${url}&travelmode=driving` });
+    i = last;
   }
-  return out;
+  return out.map((l, k) => ({ ...l, label: out.length > 1 ? `Leg ${k + 1} of ${out.length}` : "Navigate the day" }));
 }

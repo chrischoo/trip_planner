@@ -120,16 +120,3 @@ describe("briefs (§9, §9.2, F11)", () => {
   });
 });
 
-describe("pre-publish hotel-name warnings (C08, §14.2)", async () => {
-  const { checkPlan } = await import("../../lib/import/check");
-  const { EXAMPLE_TRIP_PLAN } = await import("../../lib/brief/instructions/example");
-  const base = TripPlanSchema.parse(EXAMPLE_TRIP_PLAN);
-  const inp: TripInput = { ...input, tripId: "t_example", locations: [{ id: "h1", name: "Example Grand Bayview Plaza", lat: 14.62, lng: 121.05 }, { id: "h2", name: "Hotel B", lat: 14.1, lng: 120.9 }] };
-  it("warns on a two-word piece of a hotel name, not on unrelated words", () => {
-    const p = structuredClone(base);
-    p.days[0].notes = "Bayview Plaza is a 15-min fallback. Manila Bay sunset later.";
-    const { warnings } = checkPlan(p, inp);
-    expect(warnings.some((w) => w.includes('"Bayview Plaza"'))).toBe(true);
-    expect(warnings.some((w) => w.includes("Manila Bay"))).toBe(false);
-  });
-});

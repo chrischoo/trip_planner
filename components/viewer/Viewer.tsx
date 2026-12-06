@@ -4,7 +4,7 @@ import { useParams } from "next/navigation";
 import { useEffect, useMemo, useState } from "react";
 import dynamic from "next/dynamic";
 import { fmtDate, fmtDateRange, fmtDuration, fmtHours, fmtTime } from "@/lib/format";
-import { stopLink, viewerDayLinks } from "@/lib/nav/google";
+import { dayLinks, stopLink } from "@/lib/nav/google";
 import type { ViewerSnapshot } from "@/lib/schemas/viewer-snapshot";
 import { DAY_COLORS } from "@/components/map/TripMap";
 
@@ -14,6 +14,20 @@ const TripMap = dynamic(() => import("@/components/map/TripMap").then((m) => m.T
 });
 
 type State = { kind: "loading" } | { kind: "missing" } | { kind: "error" } | { kind: "ok"; snap: ViewerSnapshot };
+
+/** Version-1 snapshots (published before D20) had approximate, unnamed bases; show them until republished. */
+function upgrade(raw: ViewerSnapshot | (Omit<ViewerSnapshot, "bases"> & { bases: { label: string; approxLat: number; approxLng: number }[] })): ViewerSnapshot {
+  if (raw.bases.every((b) => "name" in b)) return raw as ViewerSnapshot;
+  return {
+    ...raw,
+    bases: (raw.bases as { label: string; approxLat: number; approxLng: number }[]).map((b) => ({
+      name: `${b.label} (approximate)`,
+      kind: b.label.startsWith("End") ? ("point" as const) : ("hotel" as const),
+      lat: b.approxLat,
+      lng: b.approxLng,
+    })),
+  } as ViewerSnapshot;
+}
 
 function fmtPublished(iso: string, timeZone: string): string {
   return new Intl.DateTimeFormat("en-US", { timeZone, month: "short", day: "numeric", hour: "numeric", minute: "2-digit", hour12: true }).format(new Date(iso));
@@ -31,7 +45,7 @@ export function Viewer() {
         if (off) return;
         if (r.status === 404) return setState({ kind: "missing" });
         if (!r.ok) return setState({ kind: "error" });
-        setState({ kind: "ok", snap: (await r.json()) as ViewerSnapshot });
+        setState({ kind: "ok", snap: upgrade(await r.json()) });
       })
       .catch(() => !off && setState({ kind: "error" }));
     return () => {
@@ -82,7 +96,6 @@ function Itinerary({ snap, selected, onSelect }: { snap: ViewerSnapshot; selecte
           <div className="mt-6 flex gap-3 print:hidden">
             <button className="rounded border px-3 py-1.5 text-sm" onClick={() => window.print()}>Print / Save as PDF</button>
           </div>
-          <p className="mt-6 text-xs opacity-50">Hotel locations are hidden; &quot;Base&quot; markers are approximate.</p>
         </section>
       </div>
     </div>
@@ -119,11 +132,30 @@ function AllDays({ snap, onSelect }: { snap: ViewerSnapshot; onSelect: (i: numbe
   );
 }
 
+function EndPoint({ time, verb, name, point }: { time: string; verb: string; name: string; point: { lat: number; lng: number } }) {
+  return (
+    <div className="flex gap-3 text-sm">
+      <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded bg-gray-900 text-[10px] font-semibold text-white" aria-hidden>
+        ●
+      </span>
+      <div>
+        <p>
+          <span className="font-medium">{time}</span> · {verb} <span className="font-semibold">{name}</span>
+        </p>
+        <a className="text-xs underline print:hidden" href={stopLink(point)} target="_blank" rel="noopener noreferrer">
+          Navigate here
+        </a>
+      </div>
+    </div>
+  );
+}
+
 function DayTimeline({ snap, index }: { snap: ViewerSnapshot; index: number }) {
   const d = snap.days[index];
   const color = DAY_COLORS[index % DAY_COLORS.length];
-  const dayLinks = useMemo(() => viewerDayLinks(d.stops), [d]);
-  const endLabel = snap.bases[d.endBase]?.label ?? "End";
+  const start = snap.bases[d.startBase];
+  const end = snap.bases[d.endBase];
+  const links = useMemo(() => dayLinks(start, d.stops, end), [start, d.stops, end]);
   return (
     <article className="space-y-4">
       <div>
@@ -133,7 +165,7 @@ function DayTimeline({ snap, index }: { snap: ViewerSnapshot; index: number }) {
         {d.title && <p className="text-sm font-medium">{d.title}</p>}
         {d.notes && <p className="mt-1 text-sm opacity-80">{d.notes}</p>}
       </div>
-      <p className="text-sm"><span className="font-medium">{fmtTime(d.depart)}</span> · Depart from base</p>
+      <EndPoint time={fmtTime(d.depart)} verb="Depart from" name={start.name} point={start} />
       <ol className="space-y-4">
         {d.stops.map((s) => (
           <li key={s.n} className="flex gap-3">
@@ -155,11 +187,9 @@ function DayTimeline({ snap, index }: { snap: ViewerSnapshot; index: number }) {
           </li>
         ))}
       </ol>
-      <p className="text-sm">
-        <span className="font-medium">~{fmtTime(d.arriveEnd)}</span> · {d.transfer ? `Arrive at ${endLabel.replace(/ \(.*\)$/, "").toLowerCase()}` : "Back at base"}
-      </p>
+      <EndPoint time={`~${fmtTime(d.arriveEnd)}`} verb={d.transfer ? "Arrive at" : "Back at"} name={end.name} point={end} />
       <div className="flex flex-wrap gap-2 print:hidden">
-        {dayLinks.map((l) => (
+        {links.map((l) => (
           <a key={l.url} href={l.url} target="_blank" rel="noopener noreferrer" className="rounded px-3 py-1.5 text-sm text-white" style={{ background: color }}>
             {l.label} in Google Maps
           </a>

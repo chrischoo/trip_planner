@@ -13,7 +13,9 @@
     "hash-passcode": "tsx scripts/hash-passcode.ts",
     "briefs": "tsx scripts/make-briefs.ts",
     "check-reply": "tsx scripts/check-reply.ts",
-    "publish-trip": "tsx scripts/publish-trip.ts"
+    "publish-trip": "tsx scripts/publish-trip.ts",
+    "predev": "node scripts/copy-map-worker.mjs",
+    "prebuild": "node scripts/copy-map-worker.mjs"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",

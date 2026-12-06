@@ -48,3 +48,6 @@ tests/fixtures/private/
 
 # generated planning briefs (may contain real hotel details)
 /briefs/
+
+# MapLibre worker copied from node_modules by scripts/copy-map-worker.mjs
+/public/vendor/

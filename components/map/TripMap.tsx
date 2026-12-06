@@ -16,6 +16,8 @@ export const DAY_COLORS = [
   "#be185d",
 ];
 const STYLE_URL = "https://tiles.openfreemap.org/styles/liberty";
+// Served from our own origin (copied by scripts/copy-map-worker.mjs); the bundler can't resolve MapLibre's default.
+const workerUrl = (version: string) => `/vendor/maplibre-gl-worker-${version}.mjs`;
 
 function markerEl(
   text: string,
@@ -53,6 +55,7 @@ export function TripMap({
       (ml) =>
         new Promise<typeof ml | null>((resolve) => {
           if (cancelled || !container.current) return resolve(null);
+          ml.setWorkerUrl(workerUrl(ml.getVersion()));
           const m = new ml.Map({
             container: container.current,
             style: STYLE_URL,
@@ -66,6 +69,10 @@ export function TripMap({
           );
           map.current = m;
           m.on("load", () => {
+            // Start the credits collapsed (an ⓘ button); expanded, they cover the bottom of the map on phones.
+            const attrib = container.current?.querySelector(".maplibregl-ctrl-attrib");
+            attrib?.classList.remove("maplibregl-compact-show");
+            attrib?.removeAttribute("open");
             snapshot.days.forEach((d, i) => {
               const coords = decodePolyline(d.polyline).map((p) => [
                 p.lng,
@@ -144,22 +151,15 @@ export function TripMap({
         }
         for (const b of baseIdx) {
           const base = snapshot.bases[b];
-          const mk = new ml.Marker({
-            element: markerEl(
-              base.label.startsWith("End") ? "End" : "Base",
-              "#111827",
-              "base",
-            ),
-          })
-            .setLngLat([base.approxLng, base.approxLat])
-            .setPopup(
-              new ml.Popup({ offset: 14 }).setText(
-                `${base.label} (approximate)`,
-              ),
-            )
+          // Label by role: hotels say "Hotel"; other points (e.g. the airport) say where the day starts or ends.
+          const endsHere = days.some(({ d }) => d.endBase === b && d.startBase !== b);
+          const tag = base.kind === "hotel" ? "Hotel" : endsHere ? "End" : "Start";
+          const mk = new ml.Marker({ element: markerEl(tag, "#111827", "base") })
+            .setLngLat([base.lng, base.lat])
+            .setPopup(new ml.Popup({ offset: 14 }).setText(`${tag}: ${base.name}`))
             .addTo(m);
           markers.current.push(mk);
-          bounds.extend([base.approxLng, base.approxLat]);
+          bounds.extend([base.lng, base.lat]);
         }
         if (!bounds.isEmpty())
           m.fitBounds(bounds, { padding: 48, maxZoom: 14, duration: 600 });

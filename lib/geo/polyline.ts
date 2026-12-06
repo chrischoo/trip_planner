@@ -44,11 +44,3 @@ export function metresBetween(a: Pt, b: Pt): number {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(toRad(a.lat)) * Math.cos(toRad(b.lat)) * Math.sin(dLng / 2) ** 2;
   return 2 * R * Math.asin(Math.sqrt(h));
 }
-
-/** Drop leading points within `metres` of `start` and trailing points within `metres` of `end` (hides hotels, §14.3). */
-export function trimEnds(points: Pt[], start: Pt, end: Pt, metres: number): Pt[] {
-  let a = 0, b = points.length - 1;
-  while (a <= b && metresBetween(points[a], start) < metres) a++;
-  while (b >= a && metresBetween(points[b], end) < metres) b--;
-  return points.slice(a, b + 1);
-}

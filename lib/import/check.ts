@@ -20,35 +20,6 @@ export function extractPlanJson(reply: string): { json: unknown } | { error: "no
   }
 }
 
-const escapeRe = (t: string) => t.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
-
-/** Whole-name match of any location name inside the plan's free text (hotel names must stay out of shared text). */
-export function mentionedLocationNames(plan: TripPlan, input: TripInput): string[] {
-  const names = input.locations.map((l) => l.name.split(" (")[0].trim()).filter((n) => n.length >= 3);
-  const text = [plan.summary ?? "", ...plan.days.flatMap((d) => [d.title ?? "", d.notes ?? "", ...d.stops.map((s) => s.note ?? "")])].join(" \n ");
-  return names.filter((n) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(n)}(?![\\p{L}\\p{N}])`, "iu").test(text));
-}
-
-/**
- * Two-or-more-word pieces of location names found in shared text (e.g. "Bayview Plaza" from "Example Grand Bayview Plaza").
- * These hint at where the hotel is, so the pre-publish check warns (the planner decides; PRD §14.2).
- */
-export function mentionedNameFragments(plan: TripPlan, input: TripInput): string[] {
-  const text = [plan.summary ?? "", ...plan.days.flatMap((d) => [d.title ?? "", d.notes ?? "", ...d.stops.map((s) => s.note ?? "")])].join(" \n ");
-  const found = new Set<string>();
-  for (const l of input.locations) {
-    const words = l.name.split(" (")[0].trim().split(/\s+/);
-    for (let len = words.length - 1; len >= 2; len--) {
-      for (let i = 0; i + len <= words.length; i++) {
-        const frag = words.slice(i, i + len).join(" ");
-        if ([...found].some((f) => f.includes(frag))) continue;
-        if (new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(frag)}(?![\\p{L}\\p{N}])`, "iu").test(text)) found.add(frag);
-      }
-    }
-  }
-  return [...found];
-}
-
 export function checkPlan(plan: TripPlan, input: TripInput): { problems: string[]; warnings: string[] } {
   const problems: string[] = [];
   const warnings: string[] = [];
@@ -77,8 +48,6 @@ export function checkPlan(plan: TripPlan, input: TripInput): { problems: string[
       warnings.push(`${p.id} ${p.name}: far from road (${p.roadDistanceM} m) but no arrival point suggested`);
     }
   }
-  for (const h of mentionedLocationNames(plan, input)) warnings.push(`a note mentions "${h}" (hotel names are hidden from viewers)`);
-  for (const f of mentionedNameFragments(plan, input)) warnings.push(`shared text mentions "${f}", part of a hotel/location name; consider removing it`);
   return { problems, warnings };
 }
 
