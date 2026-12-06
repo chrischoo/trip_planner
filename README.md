@@ -28,6 +28,16 @@ npm run check-reply -- briefs/reply.md  # checks a chatbot reply you pasted into
 
 See PRD §9.1 for how to save the Planning Instructions in a Claude Project or ChatGPT Project.
 
+### Publish a trip and share it (interim, until the planner screens exist)
+
+```bash
+npm run publish-trip -- briefs/plan.md briefs/real-trip-input.json --target https://trip-planner-seven-wine.vercel.app
+npm run publish-trip -- briefs/plan.md briefs/real-trip-input.json      # later: update the same link
+npm run publish-trip -- --revoke briefs/real-trip-input.json            # turn the link off
+```
+
+You'll be asked for the admin passcode (hidden). The link is saved in `briefs/<tripId>.share.json` (git-ignored).
+
 ## Deploy (Vercel)
 
 The app is deployed by Vercel from this repository: pull requests get Preview deployments, `main` goes to Production.
