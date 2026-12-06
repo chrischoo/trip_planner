@@ -1197,7 +1197,12 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 **C06 Link parser**
 - **Job:** turn Google Maps URLs into `{name, lat, lng, featureId, sourceUrl, status}`. Detect lists and directions links.
 - **Files:** `lib/links/`
-- **Interfaces:** `parseGoogleMapsUrl(url)` (pure); short links go through C19 `expand-link` first.
+- **Interfaces:**
+  - `parseLink(input) → ParsedLink` (place, short_link, text or rejected);
+  - `parseMany(paste) → ParsedItem[]` (splits pastes, ignores numbering, marks duplicates);
+  - `isSamePlace(a, b)`.
+  - All are pure. Types come from `lib/schemas/place-link.ts`. Short links go through C19 `expand-link` and are then parsed again.
+- **Tests:** `tests/unit/links.test.ts`, using real links in `tests/fixtures/google-links.json`.
 - **Depends on:** none (pure).
 - **Invariants:** coordinates come from `!3d/!4d` first, and `@lat,lng` is only a ⚠️ fallback.
 - **PRD:** §8
