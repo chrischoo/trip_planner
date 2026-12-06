@@ -1,16 +1,22 @@
-// C13 snapshot builder + C18 nav links: PRD §14.3, §15.1, INV-2, Appendix C F22/F23.
+// C13 snapshot builder + C18 nav links: PRD §14.3, §15.1, D20, INV-2, Appendix C F22/F23.
 import { describe, expect, it } from "vitest";
 import sample from "../fixtures/sample-trip-input.json";
-import { decodePolyline, encodePolyline, metresBetween } from "../../lib/geo/polyline";
-import { viewerDayLinks } from "../../lib/nav/google";
-import { TripInputSchema } from "../../lib/schemas/trip-input";
+import { encodePolyline } from "../../lib/geo/polyline";
+import { dayLinks } from "../../lib/nav/google";
+import { TripInputSchema, type TripInput } from "../../lib/schemas/trip-input";
 import { TripPlanSchema, type TripPlan } from "../../lib/schemas/trip-plan";
 import { ViewerSnapshotSchema } from "../../lib/schemas/viewer-snapshot";
-import { approximate, buildSnapshot, TRIM_METRES } from "../../lib/snapshot/build";
+import { buildSnapshot, displayName } from "../../lib/snapshot/build";
 
-const input = TripInputSchema.parse(sample.input);
-const h1 = input.locations[0], h2 = input.locations[1];
+// Sample trip with a non-hotel end point on the last day (like an airport).
+const base = TripInputSchema.parse(sample.input);
+const input: TripInput = {
+  ...base,
+  locations: [...base.locations, { id: "h3", name: "Example Airport Terminal 1 (confirm terminal)", lat: 14.51, lng: 121.01 }],
+  days: base.days.map((d) => (d.date === "2026-12-25" ? { ...d, endId: "h3", endTime: "13:30" } : d)),
+};
 const P = (id: string) => input.places.find((p) => p.id === id)!;
+const [h1, h2, h3] = input.locations;
 
 const plan: TripPlan = TripPlanSchema.parse({
   format: "trip-plan", version: 1, tripId: input.tripId,
@@ -21,90 +27,83 @@ const plan: TripPlan = TripPlanSchema.parse({
   ],
   days: [
     { date: "2026-12-20", startPlaceId: "h1", endPlaceId: "h1", depart: "09:00", returnArrive: "15:00",
-      stops: [{ placeId: "p3", arrive: "10:00", depart: "11:30", travelFromPrevMin: 60, mode: "drive", note: "Back to the hotel after." }] },
+      stops: [{ placeId: "p3", arrive: "10:00", depart: "11:30", travelFromPrevMin: 60, mode: "drive" }] },
     { date: "2026-12-23", startPlaceId: "h1", endPlaceId: "h2", depart: "09:00", returnArrive: "17:00",
       stops: [{ placeId: "p7", arrive: "11:00", depart: "14:00", travelFromPrevMin: 120, mode: "drive" }] },
+    { date: "2026-12-25", startPlaceId: "h2", endPlaceId: "h3", depart: "09:00", returnArrive: "13:30",
+      stops: [{ placeId: "p5", arrive: "10:00", depart: "12:00", travelFromPrevMin: 60, mode: "drive" }] },
   ],
 });
-
-// A route line that starts and ends exactly at the hotels (what OSRM returns).
-const line = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) =>
-  encodePolyline(Array.from({ length: 41 }, (_, i) => ({ lat: a.lat + ((b.lat - a.lat) * i) / 40, lng: a.lng + ((b.lng - a.lng) * i) / 40 })));
+const line = (...pts: { lat: number; lng: number }[]) => encodePolyline(pts);
 const routes = {
-  "2026-12-20": { polyline: line(h1, P("p3")) + "" },
-  "2026-12-23": { polyline: line(h1, h2) },
+  "2026-12-20": { polyline: line(h1, P("p3"), h1) },
+  "2026-12-23": { polyline: line(h1, P("p7"), h2) },
+  "2026-12-25": { polyline: line(h2, P("p5"), h3) },
 };
 const snap = () => buildSnapshot({ input, plan, routes, publishedAt: "2026-12-07T10:00:00.000Z" });
 
-describe("viewer snapshot hides hotels (INV-2)", () => {
-  it("contains no hotel names or exact hotel coordinates", () => {
-    const json = JSON.stringify(snap());
-    for (const l of input.locations) {
-      expect(json).not.toContain(l.name.split(" (")[0]);
-      expect(json).not.toContain(String(l.lat));
-      expect(json).not.toContain(String(l.lng));
-    }
+describe("start and end points are shown (D20)", () => {
+  it("hotels and other points appear by name and exact location", () => {
+    expect(snap().bases).toEqual([
+      { name: "Hotel A", kind: "hotel", lat: h1.lat, lng: h1.lng },
+      { name: "Hotel B", kind: "hotel", lat: h2.lat, lng: h2.lng },
+      { name: "Example Airport Terminal 1", kind: "point", lat: 14.51, lng: 121.01 },
+    ]);
   });
 
-  it("approximate bases are at least 400 m from the real hotel and labelled without names", () => {
+  it("days reference their start and end points; the last day ends at the airport", () => {
     const s = snap();
-    expect(s.bases.map((b) => b.label)).toEqual(["Base (Sun, Dec 20 – Wed, Dec 23)", "Base (Wed, Dec 23 – Fri, Dec 25)"]);
-    for (const [i, l] of [h1, h2].entries()) {
-      expect(metresBetween(l, { lat: s.bases[i].approxLat, lng: s.bases[i].approxLng })).toBeGreaterThanOrEqual(400);
-    }
-    expect(approximate(h1, "x")).toEqual(approximate(h1, "x")); // deterministic
-    // Property check across many seeds and locations: always ≥ 400 m (rounding to 4 dp costs < 10 m).
-    for (let i = 0; i < 2000; i++) {
-      const p = { lat: 14 + (i % 97) / 1000, lng: 121 + (i % 89) / 1000 };
-      expect(metresBetween(p, approximate(p, `seed-${i}`))).toBeGreaterThanOrEqual(400);
-    }
+    const last = s.days.at(-1)!;
+    expect(s.bases[last.startBase].name).toBe("Hotel B");
+    expect(s.bases[last.endBase].name).toBe("Example Airport Terminal 1");
+    expect(last.transfer).toBe(true);
+    expect(s.days[0].startBase).toBe(s.days[0].endBase);
   });
 
-  it("route lines are trimmed ~1 km from both hotels, including transfer days", () => {
-    for (const d of snap().days) {
-      const pts = decodePolyline(d.polyline);
-      expect(pts.length).toBeGreaterThan(0);
-      for (const p of pts) {
-        expect(metresBetween(p, h1)).toBeGreaterThanOrEqual(TRIM_METRES - 5);
-        if (d.transfer) expect(metresBetween(p, h2)).toBeGreaterThanOrEqual(TRIM_METRES - 5);
-      }
-    }
+  it("keeps the full route line, start to end", () => {
+    expect(snap().days[0].polyline).toBe(routes["2026-12-20"].polyline);
   });
 
-  it("fails closed when shared text names a hotel", () => {
-    const leaky = structuredClone(plan);
-    leaky.days[0].notes = "Meet in the lobby of Hotel A at 9.";
-    expect(() => buildSnapshot({ input, plan: leaky, routes, publishedAt: "2026-12-07T10:00:00.000Z" })).toThrow(/Hotel A/);
+  it("drops the planner's parenthetical notes from point names", () => {
+    expect(displayName("Example Airport Terminal 1 (confirm terminal)")).toBe("Example Airport Terminal 1");
+    expect(displayName("Hotel A")).toBe("Hotel A");
   });
+});
 
-  it("the strict schema rejects any extra (planner-only) field", () => {
+describe("viewer snapshot allow-list (INV-2)", () => {
+  it("never contains planner-only data", () => {
+    const json = JSON.stringify(snap());
+    for (const k of ["unscheduled", "questions", "placeInfo", "newPlaces", "roadDistanceM", "mustDo", "stays"]) expect(json).not.toContain(`"${k}"`);
+  });
+  it("the strict schema rejects any extra field", () => {
     const s = snap() as unknown as Record<string, unknown>;
-    expect(ViewerSnapshotSchema.safeParse({ ...s, hotelName: "x" }).success).toBe(false);
+    expect(ViewerSnapshotSchema.safeParse({ ...s, questions: ["x"] }).success).toBe(false);
   });
 });
 
 describe("stops", () => {
   it("use the arrival point when one is set, and that day's hours", () => {
     const s = snap();
-    const taal = s.days[1].stops[0];
-    expect(taal).toMatchObject({ name: "Taal Lake", lat: 14.0913, lng: 121.0114, arrivalName: "Lakeshore jump-off" });
+    expect(s.days[1].stops[0]).toMatchObject({ name: "Taal Lake", lat: 14.0913, lng: 121.0114, arrivalName: "Lakeshore jump-off" });
     expect(s.days[0].stops[0]).toMatchObject({ name: "Rizal Park", hours: "06:00-22:00" }); // Dec 20, 2026 is a Sunday
-    expect(s.days[1].transfer).toBe(true);
   });
 });
 
-describe("viewer navigation links (C18)", () => {
+describe("Navigate the day (C18, D20)", () => {
+  const H = { lat: 14.6, lng: 121.05 }, A = { lat: 14.51, lng: 121.01 };
   const stops = [1, 2, 3, 4, 5].map((i) => ({ lat: 14 + i / 10, lng: 121 }));
-  it("have no origin on the first leg and never include a hotel", () => {
-    const [first] = viewerDayLinks(stops.slice(0, 2));
-    expect(first.url).not.toContain("origin=");
-    expect(first.url).toContain("destination=14.2%2C121");
-    expect(first.url).toContain("waypoints=14.1%2C121");
+  it("starts at the start point, visits the stops in order, and ends at the end point", () => {
+    const [l] = dayLinks(H, stops.slice(0, 2), A);
+    expect(l.label).toBe("Navigate the day");
+    expect(l.url).toContain("origin=14.6%2C121.05");
+    expect(l.url).toContain("waypoints=14.1%2C121%7C14.2%2C121");
+    expect(l.url).toContain("destination=14.51%2C121.01");
   });
-  it("split into joined-up legs beyond the waypoint limit", () => {
-    const links = viewerDayLinks(stops, 3);
-    expect(links.map((l) => l.label)).toEqual(["Leg 1", "Leg 2"]);
+  it("splits into joined-up legs beyond 3 waypoints", () => {
+    const links = dayLinks(H, stops, H);
+    expect(links.map((l) => l.label)).toEqual(["Leg 1 of 2", "Leg 2 of 2"]);
+    expect(links[0].url).toContain("destination=14.4%2C121"); // H → s1,s2,s3 → s4
     expect(links[1].url).toContain("origin=14.4%2C121");
-    expect(links[1].url).toContain("destination=14.5%2C121");
+    expect(links[1].url).toContain("destination=14.6%2C121.05"); // s4 → s5 → H
   });
 });

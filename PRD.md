@@ -549,20 +549,18 @@ Edits create a new plan version. **"Copy current plan for Claude"** hands the ed
 
 | Included | Not included |
 |---|---|
-| Trip name and dates (the planner can set a separate **display name** for viewers) | Hotel names, addresses and exact locations |
-| Map for each day and the all-days map, with numbered stops and route lines | Trips list, other trips, drafts, plan history, unpublished changes |
+| Trip name and dates (the planner can set a separate **display name** for viewers) | Unscheduled places and Claude's arrival-point reasoning beyond the chosen point |
+| Map for each day and the all-days map: the **hotel and other start/end points by name and exact location** (D20), numbered stops, and route lines from start to end | Trips list, other trips, drafts, plan history, unpublished changes |
 | Day timeline: times, stop names, visit lengths, leg times and modes | Issues panel, Unscheduled bucket, Claude's `questions`, preferences, raw Claude replies |
 | Stop notes, day notes, Claude's summary | The Planning Brief or any copy-for-Claude content |
 | Opening hours, where known (nothing is shown otherwise) | Edit controls of any kind |
 | "Open place in Google Maps" for each stop; Navigate (§15.1); Print/PDF (§15.2) | Planner sign-in prompts (only the neutral page) |
 
-**How hotels are hidden:**
-- The start and end of each day are labelled **"Start"** and **"Return to start"**, with times ("Depart 08:30", "Back ~19:10").
-- The Start marker is placed at an **approximate location**: coordinates rounded to a grid of about 1 km and offset by a fixed amount for each trip.
-- The route line is **cut back to begin and end about 1 km from the hotel**, so the hotel can't be read off the map.
-- The snapshot is built server-side and contains **no exact hotel coordinates**. The hiding cannot be undone by inspecting the page.
-- **Transfer days** show **"Start"** and **"End"** markers, both at approximate locations. The route is trimmed at both ends, and the timeline ends with "Arrive at next stay ~5:30 PM".
-- Different hotels are labelled by the days they cover: "Base (days 1–3)" and "Base (days 4–6)". The hotel name is never shown.
+**Start and end points (D20, which supersedes the hotel hiding in D7):**
+- Each day starts at its start point and ends at its end point, **shown by name and exact location**: for example "9:00 AM · Depart from <hotel>" and "~1:30 PM · Arrive at Example Airport Terminal 1".
+- The map shows a **Hotel** marker for hotels, and **Start** or **End** for other points such as an airport. Route lines run the whole way from the start point, through the stops, to the end point.
+- A planner's notes in a trailing "( … )" of a location name are not shown, e.g. "Example Airport Terminal 1 (terminal to be confirmed)" displays as "Example Airport Terminal 1".
+- Planner-only data (unscheduled places, questions, preferences, history, raw replies) is still never included (strict allow-list, INV-2).
 
 ### 14.4 Viewer experience
 - A mobile-first, read-only version of §13: day tabs, map and timeline, with the "Updated …" line in the header.
@@ -616,7 +614,7 @@ Viewers can open a published trip **without a signal**, once they have opened it
 ### 15.1 Open in Google Maps (keyless)
 - **Planner:** `https://www.google.com/maps/dir/?api=1&origin=START&destination=END&waypoints=…&travelmode=driving`. START and END are the same hotel, except on transfer days, when they are the old hotel and the new hotel.
 - **Stops use their arrival point** (D18) for navigation and "Navigate here". "Open place" still opens the place's own Google listing.
-- **Viewers:** the hotel is not exposed, so the link has **no origin** (Google Maps uses the viewer's current location). The waypoints are the day's stops, and the destination is the last stop. Viewers make their own way back. A "Navigate here" button on each stop works the same way.
+- **Viewers (D20):** "Navigate the day" is the full route: **origin = the day's start point** (the hotel), waypoints = the stops in order, **destination = the day's end point** (the hotel, or the airport on the last day). "Navigate here" on a stop, or on the start or end point, gives directions from the viewer's current location.
 - Waypoint limits apply. Per Google's documentation (verify at build time) the limit is about 3 on mobile browsers and 9 elsewhere. Longer days are split into **Leg 1 / Leg 2…** links.
 
 ### 15.2 Print / PDF
@@ -655,8 +653,8 @@ Viewers can open a published trip **without a signal**, once they have opened it
 | F19 | **Private share link:** create, copy, QR code; random token of at least 128 bits | P0 |
 | F20 | **Publish / publish update** with a pre-publish checklist, a viewer preview and the publish status bar | P0 |
 | F21 | **Revoke and regenerate** the link, taking effect immediately | P0 |
-| F22 | **Viewer page:** read-only, published snapshot only, hotels hidden as in §14.3, uniform "not available" response | P0 |
-| F23 | Open in Google Maps (planner with hotel, viewer from current location; split into legs) | P0 |
+| F22 | **Viewer page:** read-only, published snapshot only, start/end points shown as in §14.3 (D20), uniform "not available" response | P0 |
+| F23 | Open in Google Maps (full day route from start point to end point, D20; split into legs) | P0 |
 | F24 | Print/PDF (planner and viewer variants) | P1 |
 | F25 | All-days overview map | P1 |
 | F26 | Compare plan versions | P1 |
@@ -956,7 +954,7 @@ None block development. All open questions are resolved (D11–D14, D18).
 | D4 | **Storage:** all trips are stored server-side in private Vercel Blob, behind a `StorageProvider` interface, so the planner can use any device. IndexedDB is a cache only. | 2026-12-07 |
 | D5 | **Share links:** random unguessable tokens only (≥ 128 bits). **One active link per trip.** Access is **link only**, with no viewer passcode. The planner can **revoke or regenerate** the link. No automatic expiry and no view tracking. | 2026-12-07 |
 | D6 | **Publishing:** viewers see only **explicitly published** versions. The planner's later edits stay private until "Publish update". | 2026-12-07 |
-| D7 | **Viewer content:** map, day timeline, notes, Claude's summary, navigation and print. **Hotel names and exact locations are hidden** (approximate "Start" location; route trimmed near the hotel; navigation starts from the viewer's current location). | 2026-12-07 |
+| D7 | **Viewer content:** map, day timeline, notes, Claude's summary, navigation and print. *(Hotel hiding superseded by D20.)* ~~Hotel names and exact locations are hidden~~ (approximate "Start" location; route trimmed near the hotel; navigation starts from the viewer's current location). | 2026-12-07 |
 | D8 | **Separate Blob stores:** `trips-prod` for the live site and `trips-preview` for test and preview deployments. Local development uses in-memory storage by default. A server with a mismatched store refuses to start (§18.4). | 2026-12-07 |
 | D9 | **Any planning chatbot:** Claude Pro (primary) or ChatGPT. Same rules and the same `trip-plan` format; only labels and tips differ (§9.1). | 2026-12-07 |
 | D10 | **Instruction files are kept separate from the PRD:** the planning chatbot gets only the Planning Instructions and trip data (§9.1); coding assistants get `AGENTS.md` (canonical) plus `CLAUDE.md` (imports it), which point into the PRD rather than copying it (§23.10). | 2026-12-07 |
@@ -969,6 +967,7 @@ None block development. All open questions are resolved (D11–D14, D18).
 | D17 | **Storage budget and route lines (M0 spike):** autosave at most once every 30 s; full route lines only on the active and published versions; no `list()` in normal flows; check Blob usage monthly. Cache-bypassed reads, conditional writes and immediate revocation are confirmed working (local and inside Vercel). Both keyless OSRM servers work from Vercel and give identical routes. Report: `docs/spikes/m0-storage-routing.md`. | 2026-12-07 |
 | D18 | **Area places and arrival points (from the M0 routing spike):** when a place is added, the app checks how far its pin is from the nearest road and warns if it is more than 500 m. Each place can have an optional **arrival point** (entrance, car park or port), set by link or pin, or suggested by the chatbot and reviewed. Routing and navigation use the arrival point. Boat crossings count as part of the visit time; there is no boat travel mode. Affects the first trip's Talim Island, Taal Lake, Makiling and La Mesa Watershed. | 2026-12-07 |
 | D19 | **Interim publishing for the first trip:** before the planner screens exist, the planner publishes with `npm run publish-trip`. It checks the plan, routes each day (keyless OSRM), builds the viewer snapshot locally (hotels hidden; it stops if a hotel name appears and warns on parts of one), and sends it to `/api/admin/publish` with the admin passcode. The viewer page (`/s/<token>`, `/api/view/<token>`) is the real M1 implementation. Pre-publish warnings also flag two-word pieces of hotel names (e.g. "Bayview Plaza"). | 2026-12-07 |
+| D20 | **Start and end points are shown to viewers (supersedes D7's hotel hiding):** hotels and other start/end points (e.g. the airport) appear by name and exact location in the map and timeline. Route lines are full (start → stops → end), and "Navigate the day" runs from the start point to the end point. Google Maps only; no OpenStreetMap links. The strict allow-list still keeps planner-only data out. | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
@@ -1301,12 +1300,12 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 - **PRD:** §14.2, D5, D6
 
 **C13 Snapshot builder**
-- **Job:** convert the published PlanVersion and its computed routes into a `ViewerSnapshot`: hide hotels, place the Start at an approximate location, trim polylines near hotels, remove planner-only fields. Also runs the pre-publish checklist (notes that mention a hotel, open issues).
+- **Job:** convert the published PlanVersion and its computed routes into a `ViewerSnapshot`: start/end points by name and exact location (D20), full route lines, stops at their arrival points, and planner-only fields removed. Also runs the pre-publish checklist (open issues).
 - **Files:** `lib/snapshot/`
 - **Interfaces:** `buildSnapshot(trip, versionId) → ViewerSnapshot` (pure) and `prePublishChecks(trip, versionId)`
 - **Depends on:** C17.
-- **Invariants:** **the output contains no hotel names or exact hotel coordinates (INV-2)**, enforced by a schema with an explicit allow-list and by tests.
-- **PRD:** §14.3, D7
+- **Invariants:** **the output contains only allow-listed viewer fields (INV-2)**, enforced by a strict schema and by tests.
+- **PRD:** §14.3, D20
 
 **C14 Viewer page and offline support**
 - **Job:**
@@ -1364,7 +1363,7 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 - **Files:** `lib/nav/`
 - **Interfaces:** `dayLinks(day, {audience})`, `stopLink(stop)`
 - **Depends on:** C17.
-- **Invariants:** the viewer variant never includes hotel coordinates. Stops navigate to their arrival point when one is set (D18).
+- **Invariants:** "Navigate the day" runs start point → stops → end point, split into joined-up legs beyond 3 waypoints (D20). Stops navigate to their arrival point when one is set (D18).
 - **PRD:** §15.1
 
 **C19 Server proxies**
@@ -1582,7 +1581,7 @@ flowchart LR
 | ID | Invariant | Enforced by | Test |
 |---|---|---|---|
 | INV-1 | No response contains trip data without a valid planner session, except `/s/:token`, which returns only a ViewerSnapshot | C02, C11, C14 | A crawler requests every route without credentials and asserts no trip fields |
-| INV-2 | A ViewerSnapshot never contains hotel names, addresses or exact coordinates | C13, C17 | Snapshot fixtures; the test searches the snapshot for hotel strings and coordinates |
+| INV-2 | A ViewerSnapshot contains only allow-listed viewer fields: never unscheduled places, questions, preferences, history or raw replies. Start/end points are shown by name since D20. | C13, C17 | Strict-schema test; snapshot fixtures search for planner-only keys |
 | INV-3 | `lib/plan-check`, `lib/links`, `lib/snapshot`, `lib/brief` and `lib/import` do no I/O | Lint rule (restricted imports) | Lint in CI |
 | INV-4 | All data shapes come from `lib/schemas` | Code review and lint | Type-check |
 | INV-5 | The app runs fully with no third-party keys | C15 | E2E test on a keyless environment |
@@ -1728,10 +1727,9 @@ Private trip-itinerary web app (Next.js on Vercel). Trips are planned in the own
 ````markdown
 # lib/snapshot: viewer snapshot builder (C13)
 - Pure module: no I/O, no imports from app/, components/, lib/storage, lib/providers.
-- Output must satisfy ViewerSnapshotSchema (allow-list) and INV-2:
-  no hotel names, addresses or exact hotel coordinates; start shown approximately;
-  polylines trimmed about 1 km from the hotel (PRD §14.3).
-- Any change: run `npm test -- snapshot` (no-leak fixtures) and update PRD §14.3 if behaviour changes.
+- Output must satisfy ViewerSnapshotSchema (strict allow-list, INV-2): never planner-only data.
+- Since D20, start/end points are shown by name and exact location; route lines run start → stops → end.
+- Any change: run the snapshot tests and update PRD §14.3 if behaviour changes.
 ````
 
 ## Appendix C: Acceptance criteria (P0 features)
@@ -1767,8 +1765,8 @@ These are stored in `tests/fixtures/`, with hotel names replaced by placeholders
 | **F19 Share link** | (1) The token is ≥ 22 URL-safe characters (≥ 128 bits); 10,000 generated tokens have no collisions. (2) The link is built from `APP_BASE_URL`. (3) Copy and QR code work. (4) Storage contains `shares/{sha256}` and never the plain token as a key. |
 | **F20 Publish** | (1) Publishing creates a snapshot of the active version; later edits are **not** visible to viewers until "Publish update". (2) The checklist flags notes that mention a hotel and open issues, and shows a viewer preview. (3) The status bar shows the published version and when there are unpublished changes. |
 | **F21 Revoke and regenerate** | (1) After revoke, the old link returns 404 on the next request (no delay). (2) After regenerate, the old link returns 404 and the new link shows the same version. (3) A viewer who is online when the link is revoked gets "not available", and their offline copy is deleted. |
-| **F22 Viewer page** | (1) The snapshot JSON contains no hotel names, addresses or exact hotel coordinates (INV-2); bases are rounded to about 1 km and polylines are trimmed at both ends. (2) Unscheduled places, questions, issues and history are absent. (3) Bad, revoked and random tokens give an identical response and status (404). (4) No routing or geocoding requests are made (INV-6). (5) First map render in under 2 s on simulated 4G *(manual + Lighthouse)*. |
-| **F23 Navigation links** | (1) The planner's day link goes from the start to the end with the stops as waypoints (old hotel → new hotel on transfer days). (2) The viewer's link has no origin and no hotel coordinates. (3) A day with more stops than the waypoint limit → Leg 1 / Leg 2 links that join up. |
+| **F22 Viewer page** | (1) Each day shows its start and end point by name and exact location (e.g. the hotel, and Example Airport Terminal 1 on the last day), and route lines run from start to end (D20). (2) Unscheduled places, questions, issues and history are absent. (3) Bad, revoked and random tokens give an identical response and status (404). (4) No routing or geocoding requests are made (INV-6). (5) First map render in under 2 s on simulated 4G *(manual + Lighthouse)*. |
+| **F23 Navigation links** | (1) The planner's day link goes from the start to the end with the stops as waypoints (old hotel → new hotel on transfer days). (2) The viewer's "Navigate the day" link also starts at the start point and ends at the end point (D20). (3) A day with more stops than the waypoint limit → Leg 1 / Leg 2 links that join up. |
 | **F30 Planning Instructions** | (1) The download or copy contains the version header, rules, reply format and privacy rule, and no trip data (INV-11). (2) Setup guides exist for Claude Projects and ChatGPT Projects. (3) *(manual)* Planning the Luzon fixture in each assistant using only the saved instructions plus the trip-data brief yields a reply that imports. |
 | **F33 Instruction files** | `AGENTS.md`, `CLAUDE.md` (starting with `@AGENTS.md`) and the nested files exist and match Appendix B. The root `AGENTS.md` is ≤ 150 lines. |
 | **F35 Offline viewing** | (1) After one online visit and "Save for offline", the trip opens in **airplane mode** on iPhone Safari and Android Chrome *(manual + Playwright offline)*, with the "Offline: showing the copy saved on …" banner. (2) The tile download stops at about 30 MB / 2,000 tiles and shows progress. (3) Cache Storage contains no planner pages, APIs or login (INV-14). (4) After publish update, the next online visit replaces the saved copy. |
