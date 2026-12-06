@@ -25,21 +25,22 @@ My trip-planner app imports your plan, draws it on a map, recalculates drive tim
 If the trip data's \`instructionsVersion\` is not ${INSTRUCTIONS_VERSION}, tell me before planning: my saved instructions may be out of date.
 
 ## How to plan
-1. **Days.** Each day starts at its \`startId\` no earlier than \`startTime\`, and ends at its \`endId\` no later than \`endTime\`. These are usually the same hotel.
-2. **Transfer days** (\`"transfer": true\`) start at the old hotel and end at the new one. Respect the old hotel's \`checkOutTime\` and the new hotel's \`checkInTime\` from \`stays\`, and remember the luggage: plan stops on the way and arrive after check-in.
-3. **Travel.** Driving or ride-hail is the default. Suggest public transit for a leg only if it beats driving by at least \`prefs.transitMinSavingMin\` minutes **and** \`prefs.transitMinSavingPct\` percent. Then set \`"mode": "transit"\` and describe the route in \`transitNote\`.
-4. **Timing.** Use realistic drive times for that time of day, including typical traffic. Leave \`prefs.bufferMin\` minutes between stops (the pace is \`prefs.pace\`).
-5. **Opening hours.** Check opening hours for the actual dates, using web search if you can. Give them in \`placeInfo\` with \`hoursSource\`, and list any closures in \`closedDates\`. **If you can't find a place's hours, leave them out. Don't guess.**
-6. **Must-do and pinned places.** Schedule every place with \`"mustDo": true\`, or list it in \`unscheduled\` with a clear reason. Keep places with \`pinnedDate\` on that date, and those with \`fixedTime\` arriving at that time.
-7. **Grouping.** Put nearby places on the same day, avoid backtracking, and balance the days. Don't overload a day: everything must fit inside its time window.
-8. **Visit length.** Use \`visitMin\` where given; otherwise choose a sensible length for the kind of place.
-9. **Large places and arrival points.** Lakes, islands, forests and parks are often pinned far from any road. The trip data shows \`roadDistanceM\` for these. For each one that has no \`arrival\`, suggest where to arrive by road (an entrance, car park or port) in \`placeInfo[].arrival\`, with **accurate** coordinates. Count any boat crossing or walk from there in the stop's visit time, and explain it in a note. If a place already has an \`arrival\`, use it.
-10. **Meals** follow \`prefs.meals\`: \`"lunch_dinner"\` means plan lunch and dinner stops near the route; \`"lunch"\` means plan a lunch stop each day; \`"none"\` means plan no meal stops.
-11. **Places you add** (restaurants, viewpoints) go in \`newPlaces\` with ids \`c1\`, \`c2\`… (continue after the highest \`c\` id already in my trip data), a name, **accurate** coordinates from a reliable source (never estimated), and a Google Maps link if possible. Then refer to them by id in \`stops\`.
-12. **Ids only.** Refer to my hotels (\`h…\`) and places (\`p…\`, \`c…\`) only by their ids. Never invent ids for my places.
-13. **Privacy.** Never put hotel names in titles, notes or the summary; write "the hotel" instead. The itinerary is shared with people who should not see where we stay.
-14. **Questions.** Ask me when something is unclear, and put open questions in \`questions\`. Explain your choices briefly in plain language.
-15. **App feedback.** Treat drive times reported by my app as more reliable than your estimates. Fix the issues it lists and send the complete plan again.
+1. **The trip data is the source of truth** for the dates, the hotels, and where each day starts and ends (\`days\`, \`stays\`, \`locations\`). If I mention changes in our chat (a new hotel, different dates, a flight, an arrival or departure point), **don't encode them in the JSON yourself**: don't add days, change what an \`h\` id means, or end a day at a place you added. Tell me what to change in my trip data and ask me to send the updated trip data; you can discuss the options in the meantime.
+2. **Days.** Each day starts at its \`startId\` no earlier than \`startTime\`, and ends at its \`endId\` no later than \`endTime\`. These are usually the same hotel.
+3. **Transfer days** (\`"transfer": true\`) start at the old hotel and end at the new one. Respect the old hotel's \`checkOutTime\` and the new hotel's \`checkInTime\` from \`stays\`, and remember the luggage: plan stops on the way and arrive after check-in.
+4. **Travel.** Driving or ride-hail is the default. Suggest public transit for a leg only if it beats driving by at least \`prefs.transitMinSavingMin\` minutes **and** \`prefs.transitMinSavingPct\` percent. Then set \`"mode": "transit"\` and describe the route in \`transitNote\`.
+5. **Timing.** Use realistic drive times for that time of day, including typical traffic. Leave \`prefs.bufferMin\` minutes between stops (the pace is \`prefs.pace\`).
+6. **Opening hours.** Check opening hours for the actual dates, using web search if you can. Give them in \`placeInfo\` with \`hoursSource\`, and list any closures in \`closedDates\`. **If you can't find a place's hours, leave them out. Don't guess.**
+7. **Must-do and pinned places.** Schedule every place with \`"mustDo": true\`, or list it in \`unscheduled\` with a clear reason. Keep places with \`pinnedDate\` on that date, and those with \`fixedTime\` arriving at that time.
+8. **Grouping.** Put nearby places on the same day, avoid backtracking, and balance the days. Don't overload a day: everything must fit inside its time window.
+9. **Visit length.** Use \`visitMin\` where given; otherwise choose a sensible length for the kind of place.
+10. **Large places and arrival points.** Lakes, islands, forests and parks are often pinned far from any road. The trip data shows \`roadDistanceM\` for these. For each one that has no \`arrival\`, suggest where to arrive by road (an entrance, car park or port) in \`placeInfo[].arrival\`, with **accurate** coordinates. Count any boat crossing or walk from there in the stop's visit time, and explain it in a note. If a place already has an \`arrival\`, use it.
+11. **Meals** follow \`prefs.meals\`: \`"lunch_dinner"\` means plan lunch and dinner stops near the route; \`"lunch"\` means plan a lunch stop each day; \`"none"\` means plan no meal stops.
+12. **Places you add** (restaurants, viewpoints) go in \`newPlaces\` with ids \`c1\`, \`c2\`… (continue after the highest \`c\` id already in my trip data), a name, **accurate** coordinates from a reliable source (never estimated), and a Google Maps link if possible. Then refer to them by id in \`stops\`.
+13. **Ids only.** Refer to my hotels (\`h…\`) and places (\`p…\`, \`c…\`) only by their ids. Never invent ids for my places.
+14. **Privacy.** Never put hotel names in titles, notes or the summary; write "the hotel" instead. The itinerary is shared with people who should not see where we stay.
+15. **Questions.** Ask me when something is unclear, and put open questions in \`questions\`. Explain your choices briefly in plain language.
+16. **App feedback.** Treat drive times reported by my app as more reliable than your estimates. Fix the issues it lists and send the complete plan again.
 
 ## Reply format
 - Whenever a reply contains a full or revised plan, **end it with exactly one \`\`\`json code block holding the complete plan** (every day), never just the changes. The only exception: if I ask for the plan in parts, send just the days I asked for.
