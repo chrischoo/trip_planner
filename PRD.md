@@ -894,7 +894,7 @@ type ViewerSnapshot = {
 
 | Phase | Scope | Exit criteria |
 |---|---|---|
-| **M0: Spikes (1 wk)** | Link parser on 50 real links. Brief, Planning Instructions and schema tested in real chats with **both Claude Pro and ChatGPT** (inside Projects and without). Keyless routing from Vercel. **Consistency of revocation in private Blob.** Repository set up with `AGENTS.md`/`CLAUDE.md` (F33) and the two Blob stores (D8). **Blob checks:** cache-bypass reads, conditional writes, and operations counted for one full trip lifecycle. **Offline spike:** service worker plus capped tile pre-fetch on an iPhone and an Android phone. | ≥ 95% of links parse; ≥ 90% of replies validate first time **for each assistant**; revocation confirmed immediate; Blob operations per trip measured and within budget; offline viewer works in airplane mode |
+| **M0: Spikes (1 wk)** | Link parser on the 8 real place links for the first trip (`tests/fixtures/google-links.json`; a larger sample, including short links, is deferred, D16). Brief, Planning Instructions and schema tested in real chats with **both Claude Pro and ChatGPT** (inside Projects and without). Keyless routing from Vercel. **Consistency of revocation in private Blob.** Repository set up with `AGENTS.md`/`CLAUDE.md` (F33) and the two Blob stores (D8). **Blob checks:** cache-bypass reads, conditional writes, and operations counted for one full trip lifecycle. **Offline spike:** service worker plus capped tile pre-fetch on an iPhone and an Android phone. | ≥ 95% of links parse; ≥ 90% of replies validate first time **for each assistant**; revocation confirmed immediate; Blob operations per trip measured and within budget; offline viewer works in airplane mode |
 | **M1: MVP (5–6 wks)** | All P0 features: F1–F23, F30, F33–F39 | Acceptance criteria in Appendix C pass. Luzon scenario end to end, including a **transfer day** (Dec 23) | Luzon scenario end to end: sign in → wizard → brief → Claude → import → checks → publish → open on a phone as a viewer → revoke → link dead |
 | **M2: Polish (2 wks)** | F24–F27, F31–F32, F40, accessibility pass, **security review of auth and sharing**, mobile copy-paste testing | WCAG AA; security review findings fixed; print layouts approved |
 | **M3: Extras** | F28–F29, F41 | Decided on based on use |
@@ -937,6 +937,7 @@ None block development. All earlier open questions were resolved on 2026-12-07 (
 | D13 | **Display, time zone and privacy note:** English only; 12-hour times; one time zone per trip; an in-app note that briefs send hotel locations to the chatbot provider. | 2026-12-07 |
 | D14 | **Opening hours and inputs:** show hours where known and stay silent otherwise. Traffic factors stay ×1.2 / ×1.5 / ×1.8. Only individual Google Maps place links are supported (no saved lists). | 2026-12-07 |
 | D15 | **Storage safeguards:** cache-bypassing reads, ETag conditional writes, a write budget, Trash with a 30-day expiry, a 50-version cap, and access checked in every handler as well as `proxy.ts` (§6.2, §18.4). | 2026-12-07 |
+| D16 | **Link test sample:** the 8 real place links for the first trip are enough for M0 (all parse, 8/8). A larger sample, including `maps.app.goo.gl` short links, is deferred to a later testing pass. | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
@@ -1197,7 +1198,12 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 **C06 Link parser**
 - **Job:** turn Google Maps URLs into `{name, lat, lng, featureId, sourceUrl, status}`. Detect lists and directions links.
 - **Files:** `lib/links/`
-- **Interfaces:** `parseGoogleMapsUrl(url)` (pure); short links go through C19 `expand-link` first.
+- **Interfaces:**
+  - `parseLink(input) → ParsedLink` (place, short_link, text or rejected);
+  - `parseMany(paste) → ParsedItem[]` (splits pastes, ignores numbering, marks duplicates);
+  - `isSamePlace(a, b)`.
+  - All are pure. Types come from `lib/schemas/place-link.ts`. Short links go through C19 `expand-link` and are then parsed again.
+- **Tests:** `tests/unit/links.test.ts`, using real links in `tests/fixtures/google-links.json`.
 - **Depends on:** none (pure).
 - **Invariants:** coordinates come from `!3d/!4d` first, and `@lat,lng` is only a ⚠️ fallback.
 - **PRD:** §8
@@ -1526,7 +1532,7 @@ flowchart LR
 | Auth (C03) | C02, §6.1, the env var table | Login, lockout, sign out everywhere |
 | Storage backend (C16) | §18.4, revocation consistency (M0) | Storage contract tests; revoke-then-read test |
 | Routing provider (C15) | C19 rate limits and policies, §18.2 | Provider fallback test |
-| Link formats (C06) | §8 | Parser fixtures (50+ real URLs) |
+| Link formats (C06) | §8 | Parser fixtures (the 8 real links in `tests/fixtures/google-links.json`; add new link formats as fixtures when they appear) |
 | Planning rules or instructions text (C07) | §9.1, Appendix A; bump the instructions version; re-test with Claude **and** ChatGPT | INV-11 deny-list test; import fixtures for each assistant |
 | Commands, folders, invariants (any) | `AGENTS.md`, nested `AGENTS.md` (C20), §23.4–23.7 | — (review) |
 | Check rules (C09) | §12.2, C07 feedback text | Checker fixtures |
@@ -1693,7 +1699,7 @@ Private trip-itinerary web app (Next.js on Vercel). Trips are planned in the own
 Each criterion should become at least one automated test (unit or E2E), unless it is marked *(manual)*. "Luzon fixture" means the §4 scenario: Dec 20–25, h1 (Quezon City) for the nights of Dec 20–22, h2 (Tagaytay) for Dec 23–24, and 18 place links. Dec 23 is a transfer day.
 
 **Test data the planner must provide before M0 ends:**
-- about 50 real Google Maps place links, including some short links;
+- the 8 real Google Maps place links for the first trip (provided 2026-12-07, in `tests/fixtures/google-links.json`); more links and short links are deferred (D16);
 - 3–5 real replies from Claude and 3–5 from ChatGPT, produced with the Planning Instructions.
 
 These are stored in `tests/fixtures/`, with hotel names replaced by placeholders.

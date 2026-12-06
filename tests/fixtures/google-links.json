@@ -1,0 +1,72 @@
+{
+  "_note": "Real Google Maps place links for public places (no personal data). Expected values read by hand from the URLs: coordinates from !3d/!4d, NOT the @ viewport. Used by tests/unit/links.test.ts (PRD §8, C06, Appendix C F7).",
+  "links": [
+    {
+      "url": "https://www.google.com/maps/place/Makiling+Forest+Reserve+Laguna/@14.1474497,120.9889515,11z/data=!4m6!3m5!1s0x33bd66efbbd411f5:0xdacebc5884ba2b44!8m2!3d14.1351217!4d121.2021469!16s%2Fg%2F1th25y1s?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Makiling Forest Reserve Laguna",
+      "lat": 14.1351217,
+      "lng": 121.2021469,
+      "featureId": "0x33bd66efbbd411f5:0xdacebc5884ba2b44",
+      "kgId": "/g/1th25y1s",
+      "_why": "Viewport @ is ~23 km from the place; parser must use !3d/!4d"
+    },
+    {
+      "url": "https://www.google.com/maps/place/Talim+Island/@14.3561466,121.2401158,12z/data=!3m1!4b1!4m6!3m5!1s0x3397dd9793e9ef3b:0x83bc1564cf711ec8!8m2!3d14.3515951!4d121.2340199!16s%2Fm%2F02pqg49?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Talim Island",
+      "lat": 14.3515951,
+      "lng": 121.2340199,
+      "featureId": "0x3397dd9793e9ef3b:0x83bc1564cf711ec8",
+      "kgId": "/m/02pqg49"
+    },
+    {
+      "url": "https://www.google.com/maps/place/Rizal+Park/@14.5826446,120.9786887,17z/data=!3m1!4b1!4m6!3m5!1s0x3397ca255e7e133f:0xb72a3487b6759a32!8m2!3d14.5826446!4d120.9786887!16zL20vMDVwejUx?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Rizal Park",
+      "lat": 14.5826446,
+      "lng": 120.9786887,
+      "featureId": "0x3397ca255e7e133f:0xb72a3487b6759a32",
+      "kgId": "/m/05pz51",
+      "_why": "Knowledge-graph ID is base64 (!16z)"
+    },
+    {
+      "url": "https://www.google.com/maps/place/La+Mesa+Watershed/@14.7452344,121.0984147,17z/data=!3m1!4b1!4m6!3m5!1s0x3397bac75f02cb4b:0xc2722cbdd7c609bb!8m2!3d14.7452344!4d121.0984147!16s%2Fg%2F11bv371pgv?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "La Mesa Watershed",
+      "lat": 14.7452344,
+      "lng": 121.0984147,
+      "featureId": "0x3397bac75f02cb4b:0xc2722cbdd7c609bb",
+      "kgId": "/g/11bv371pgv"
+    },
+    {
+      "url": "https://www.google.com/maps/place/Venice+Grand+Canal+Mall/@14.5341112,121.0517966,17z/data=!3m1!4b1!4m6!3m5!1s0x3397c8c15145d3b3:0x8e08f0fb05c8e635!8m2!3d14.5341112!4d121.0517966!16s%2Fg%2F11by_f42q6?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Venice Grand Canal Mall",
+      "lat": 14.5341112,
+      "lng": 121.0517966,
+      "featureId": "0x3397c8c15145d3b3:0x8e08f0fb05c8e635",
+      "kgId": "/g/11by_f42q6"
+    },
+    {
+      "url": "https://www.google.com/maps/place/Quezon+Memorial+Circle/@14.6514824,121.0493203,17z/data=!3m1!4b1!4m6!3m5!1s0x3397b70e3e03cbe9:0x56a5e07b59ea8de8!8m2!3d14.6514824!4d121.0493203!16zL20vMDUwbmdj?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Quezon Memorial Circle",
+      "lat": 14.6514824,
+      "lng": 121.0493203,
+      "featureId": "0x3397b70e3e03cbe9:0x56a5e07b59ea8de8",
+      "kgId": "/m/050ngc"
+    },
+    {
+      "url": "https://www.google.com/maps/place/Taal+Lake/@13.9848071,121.0158365,12z/data=!3m1!4b1!4m6!3m5!1s0x33bd730a1e9e6721:0xeaf42e2516f22dcd!8m2!3d13.9750341!4d121.0220422!16zL20vMDVteHR3?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Taal Lake",
+      "lat": 13.9750341,
+      "lng": 121.0220422,
+      "featureId": "0x33bd730a1e9e6721:0xeaf42e2516f22dcd",
+      "kgId": "/m/05mxtw"
+    },
+    {
+      "url": "https://www.google.com/maps/place/Las+Pi%C3%B1as-Para%C3%B1aque+Wetland+Park/@14.4884197,120.9781314,17z/data=!3m1!4b1!4m6!3m5!1s0x3397cc2c3989b629:0xf098c3f625f2c24d!8m2!3d14.4884197!4d120.9781314!16s%2Fm%2F0113j9t4?entry=ttu&g_ep=EgoyMDI2MTIwMi4wIKXMDSoASAFQAw%3D%3D",
+      "name": "Las Piñas-Parañaque Wetland Park",
+      "lat": 14.4884197,
+      "lng": 120.9781314,
+      "featureId": "0x3397cc2c3989b629:0xf098c3f625f2c24d",
+      "kgId": "/m/0113j9t4",
+      "_why": "Percent-encoded non-ASCII name (ñ) with + for spaces"
+    }
+  ]
+}
