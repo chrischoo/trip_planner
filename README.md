@@ -1,0 +1,38 @@
+# Trip Planner
+
+A private web app for planning holiday itineraries with a chatbot you already use (Claude Pro or ChatGPT),
+then viewing them on a map and sharing them through private, revocable links.
+No AI API keys and no paid map services are needed.
+
+- **Requirements and architecture:** [`PRD.md`](PRD.md) (start with §1; developers and AI assistants start with §23).
+- **AI coding assistants:** see [`AGENTS.md`](AGENTS.md) / [`CLAUDE.md`](CLAUDE.md).
+
+## Develop
+
+Requires Node.js 24.
+
+```bash
+npm install
+npm run dev        # http://localhost:3000
+npm test           # unit tests
+npm run typecheck
+npm run lint
+```
+
+## Deploy (Vercel)
+
+The app is deployed by Vercel from this repository: pull requests get Preview deployments, `main` goes to Production.
+Setup and routine operations are in PRD §23.7.
+
+### Set or change the admin passcode
+
+```bash
+npm run hash-passcode
+```
+
+Paste the printed value (never the passcode itself) into Vercel → Project → Settings → Environment Variables
+as `ADMIN_PASSCODE_HASH` (separately for Production and Preview), then redeploy.
+
+## License
+
+[MIT](LICENSE)

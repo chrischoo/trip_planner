@@ -1,0 +1,29 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - name: No hard-coded host names (INV-12)
+        run: |
+          if grep -rnE "vercel\.app|https?://(localhost|[a-z0-9-]+\.vercel)" app lib components proxy.ts 2>/dev/null; then
+            echo "Found a hard-coded host name. Use APP_BASE_URL instead (PRD §14.6, INV-12)."; exit 1
+          fi
+      - run: npm run build

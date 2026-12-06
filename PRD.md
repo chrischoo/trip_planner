@@ -1479,12 +1479,15 @@ flowchart LR
 | Variable | Required | Where used | Notes |
 |---|---|---|---|
 | `ADMIN_PASSCODE_HASH` | Yes | C03 | Created with `npm run hash-passcode` |
-| `SESSION_SECRET` | Yes | C03 | 32+ random bytes. Rotating it signs every device out. |
+| `SESSION_SECRET` | Production, Preview | C03 | 32+ random bytes, stored as a Vercel **Secret**, with a different value in each environment. Rotating it signs every device out. Local development uses a temporary random secret if it is unset. |
 | Blob credentials | Yes (automatic) | C16 | Added by Vercel when the Blob store is connected to the project |
-| `APP_BASE_URL` | Yes | C12, C14 | Used to build share links. `https://<project>.vercel.app` now; change it to the custom domain later (§14.6). It is the **only** place a host name is configured (INV-12). |
+| `APP_BASE_URL` | Production, Development | C12, C14 | Used to build share links. It is the **only** place a host name is configured (INV-12). Set to `https://trip-planner-seven-wine.vercel.app` (Production; change it to a custom domain later, §14.6) and `http://localhost:3000` (Development). Preview deployments leave it unset, and the code falls back to `https://${VERCEL_BRANCH_URL}`. |
+| `EXPECTED_BLOB_STORE_ID` | Yes | C16 | The store ID this environment must use: `trips-prod` for Production, `trips-preview` for Preview and Development. The startup check compares it with the store in the Blob credentials (INV-10). Not secret. |
 | `STORAGE_MODE` | No | C16 | `memory` (default locally) or `blob`. Deployed environments always use `blob`, and the server checks the store against `VERCEL_ENV` (D8). |
 | `ROUTING_PROVIDERS`, `ORS_API_KEY`, `GOOGLE_MAPS_SERVER_KEY`, … | No | C15 | Optional future providers (§18.5) |
 | `NEXT_PUBLIC_TILE_STYLE_URL`, `NEXT_PUBLIC_MAPTILER_KEY` | No | C10, C15 | Optional tile overrides |
+
+**Setup status (2026-12-07):** steps 1–3 are done. The project is `chrischoos-projects/trip-planner`, connected to `github.com/chrischoo/trip_planner`. The private stores `trips-prod` and `trips-preview` are in region `iad1`. `SESSION_SECRET`, `EXPECTED_BLOB_STORE_ID` and `APP_BASE_URL` are set. **Still to do by the planner:** step 4 (`ADMIN_PASSCODE_HASH` for Production and Preview).
 
 **First-time setup** (the planner already has Vercel and GitHub accounts):
 1. Create a GitHub repository and push the project.
