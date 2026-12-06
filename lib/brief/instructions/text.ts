@@ -1,9 +1,11 @@
-// C07: Planning Instructions, version 1 (PRD §9.1, Appendix A). This is the master copy of the text.
+// C07: Planning Instructions (PRD §9.1, Appendix A). This is the master copy of the text.
+// Bump INSTRUCTIONS_VERSION whenever the rules or the reply format change (owners re-save it in their Project).
+// v2 (2026-12-07): removed the hotel-name privacy rule; viewers now see hotels by name (D20).
 // Generic: no trip data, no app/PRD/architecture details, URLs or secrets (INV-11).
 // Trip-specific settings are referenced through the trip data's `prefs` fields, so one saved copy works for every trip.
 import { EXAMPLE_TRIP_PLAN } from "./example";
 
-export const INSTRUCTIONS_VERSION = 1;
+export const INSTRUCTIONS_VERSION = 2;
 
 export type Assistant = "claude" | "chatgpt" | "other";
 
@@ -13,7 +15,7 @@ const SIDE_PANEL: Record<Assistant, string> = {
   other: "a separate document or panel",
 };
 
-export function instructionsV1(assistant: Assistant): string {
+export function instructionsText(assistant: Assistant): string {
   const example = JSON.stringify(EXAMPLE_TRIP_PLAN, null, 2);
   return `# Trip Planner: Planning Instructions v${INSTRUCTIONS_VERSION}
 
@@ -38,9 +40,8 @@ If the trip data's \`instructionsVersion\` is not ${INSTRUCTIONS_VERSION}, tell 
 11. **Meals** follow \`prefs.meals\`: \`"lunch_dinner"\` means plan lunch and dinner stops near the route; \`"lunch"\` means plan a lunch stop each day; \`"none"\` means plan no meal stops.
 12. **Places you add** (restaurants, viewpoints) go in \`newPlaces\` with ids \`c1\`, \`c2\`… (continue after the highest \`c\` id already in my trip data), a name, **accurate** coordinates from a reliable source (never estimated), and a Google Maps link if possible. Then refer to them by id in \`stops\`.
 13. **Ids only.** Refer to my hotels (\`h…\`) and places (\`p…\`, \`c…\`) only by their ids. Never invent ids for my places.
-14. **Privacy.** Never put hotel names in titles, notes or the summary; write "the hotel" instead. The itinerary is shared with people who should not see where we stay.
-15. **Questions.** Ask me when something is unclear, and put open questions in \`questions\`. Explain your choices briefly in plain language.
-16. **App feedback.** Treat drive times reported by my app as more reliable than your estimates. Fix the issues it lists and send the complete plan again.
+14. **Questions.** Ask me when something is unclear, and put open questions in \`questions\`. Explain your choices briefly in plain language.
+15. **App feedback.** Treat drive times reported by my app as more reliable than your estimates. Fix the issues it lists and send the complete plan again.
 
 ## Reply format
 - Whenever a reply contains a full or revised plan, **end it with exactly one \`\`\`json code block holding the complete plan** (every day), never just the changes. The only exception: if I ask for the plan in parts, send just the days I asked for.
