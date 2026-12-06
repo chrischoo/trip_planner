@@ -276,9 +276,8 @@ The planner can dismiss it. It appears again whenever a new hotel is added.
   1. the assistant's role and purpose,
   2. the planning rules (Appendix A, "Rules"),
   3. the `trip-plan` reply format (schema summary and example, generated from C17),
-  4. the privacy rule (don't put hotel names in notes),
-  5. an output rule (put the JSON inline in a normal code block),
-  6. a version header, `Planning Instructions v{N}`, where N matches the `trip-plan` `version`.
+  4. an output rule (put the JSON inline in a normal code block),
+  5. a version header, `Planning Instructions v{N}`. N is the instructions' own version, bumped whenever the rules or reply format change. It is separate from the `trip-plan` format `version`. Every brief stamps the current N into the trip data's `instructionsVersion`, so the chatbot's version check always matches.
 - **What it must never contain:** this PRD or any part of it, architecture or code details, environment variables or secrets, the app's URL or admin paths, or any trip's data. See the separation table in §23.10.
 - **One-time setup** (step-by-step guides inside the app):
 
@@ -296,7 +295,7 @@ The planner can dismiss it. It appears again whenever a new hotel is added.
   - the `assistant` recorded on each imported PlanVersion, for provenance.
 
   The rules and the format are **the same for every assistant**.
-- **Source of truth:** the instruction text lives in code at `lib/brief/instructions/v1.ts`, which holds the master copy (version 1 written 2026-12-07). Its worked example (`example.ts`) is **validated against the Zod `trip-plan` schema** (C17) in tests, so the example can't drift from the real format. Appendix A describes the text but is not the master copy.
+- **Source of truth:** the instruction text lives in code at `lib/brief/instructions/text.ts`, which holds the master copy and the `INSTRUCTIONS_VERSION` constant. Version history: **v1** (2026-12-07) was the first release; **v2** (2026-12-07) removed the hotel-name privacy rule after D20 (D21). Its worked example (`example.ts`) is **validated against the Zod `trip-plan` schema** (C17) in tests, so the example can't drift from the real format. Appendix A describes the text but is not the master copy.
 - **For testing before the app's screens exist:** `npm run briefs` writes the instructions (Claude and ChatGPT versions) and briefs for a trip into `briefs/` (git-ignored). `npm run check-reply -- <reply file>` checks a pasted chatbot reply against the format and the trip data.
 
 ### 9.2 Trip data format (`trip-input`, app → chatbot)
@@ -968,6 +967,7 @@ None block development. All open questions are resolved (D11–D14, D18).
 | D18 | **Area places and arrival points (from the M0 routing spike):** when a place is added, the app checks how far its pin is from the nearest road and warns if it is more than 500 m. Each place can have an optional **arrival point** (entrance, car park or port), set by link or pin, or suggested by the chatbot and reviewed. Routing and navigation use the arrival point. Boat crossings count as part of the visit time; there is no boat travel mode. Affects the first trip's Talim Island, Taal Lake, Makiling and La Mesa Watershed. | 2026-12-07 |
 | D19 | **Interim publishing for the first trip:** before the planner screens exist, the planner publishes with `npm run publish-trip`. It checks the plan, routes each day (keyless OSRM), builds the viewer snapshot locally (hotels hidden; it stops if a hotel name appears and warns on parts of one), and sends it to `/api/admin/publish` with the admin passcode. The viewer page (`/s/<token>`, `/api/view/<token>`) is the real M1 implementation. Pre-publish warnings also flag two-word pieces of hotel names (e.g. "Bayview Plaza"). | 2026-12-07 |
 | D20 | **Start and end points are shown to viewers (supersedes D7's hotel hiding):** hotels and other start/end points (e.g. the airport) appear by name and exact location in the map and timeline. Route lines are full (start → stops → end), and "Navigate the day" runs from the start point to the end point. Google Maps only; no OpenStreetMap links. The strict allow-list still keeps planner-only data out. | 2026-12-07 |
+| D21 | **Planning Instructions v2:** removed the rule telling the chatbot not to name hotels in titles, notes or the summary (no longer needed after D20). Owners re-save the instructions in their Claude/ChatGPT Project. Briefs now stamp the current version into `instructionsVersion`. | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
@@ -1244,7 +1244,7 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 
 **C07 Brief and feedback generator**
 - **Job:** build the **Planning Instructions** file (§9.1), the Planning Brief, the trip-data-only brief, Feedback for the assistant, Current plan for the assistant, and fix requests. Assistant-specific tips are added for Claude, ChatGPT or Other.
-- **Files:** `lib/brief/build.ts`, plus `lib/brief/instructions/v1.ts` (master text) and `example.ts` (schema-validated example). Scripts: `scripts/make-briefs.ts` (`npm run briefs`) and `scripts/check-reply.ts` (`npm run check-reply`).
+- **Files:** `lib/brief/build.ts`, plus `lib/brief/instructions/text.ts` (master text and version) and `example.ts` (schema-validated example). Scripts: `scripts/make-briefs.ts` (`npm run briefs`) and `scripts/check-reply.ts` (`npm run check-reply`).
 - **Interfaces:** `buildInstructions({assistant}) → {version, markdown}`, `buildBrief(trip, {mode, assistant})`, `buildFeedback(trip, version)`, `buildFixRequest(errors)`
 - **Additional invariant:** the instructions and briefs contain only the planning rules, the reply format and trip data. They never contain PRD text, architecture, URLs or admin paths, or secrets (D10).
 - **Depends on:** C17 (the schema text is generated from the Zod schemas).
@@ -1628,13 +1628,13 @@ Templates for these files are in **Appendix B**.
 
 ## Appendix A: Draft Planning Instructions and Brief template
 
-This text is a description only. The master copy is `lib/brief/instructions/v1.ts` (§9.1). Generate the current text with `npm run briefs`.
+This text is a description only. The master copy is `lib/brief/instructions/text.ts` (§9.1). Generate the current text with `npm run briefs`.
 - The **Planning Instructions** file (saved in a Claude or ChatGPT Project) contains the heading, the intro, **Rules** and **Reply format**.
 - The **full brief** adds **Trip data**.
 - The **trip-data-only brief** contains just the version line and **Trip data**.
 
 ````markdown
-# Trip planning request (Planning Instructions v1)
+# Trip planning request (Planning Instructions v2)
 
 You are helping me plan a holiday itinerary. We'll refine it together in this chat.
 My trip-planner app will import your plan, draw it on a map and check drive times.
@@ -1655,11 +1655,10 @@ My trip-planner app will import your plan, draw it on a map and check drive time
 5. Group nearby places by day; avoid backtracking. Pace: {pace} ({buffer} min between stops).
 6. Meals: {meals}. Any place you add must have an id `c1`, `c2`…, a name, accurate lat/lng,
    and a Google Maps link if possible.
-7. Don't mention hotel names in day or stop notes (the shared itinerary hides hotels).
-7a. Large places (lakes, islands, forests, parks) are often pinned far from any road; the trip
-    data shows `roadDistanceM` for those. For each one without an `arrival`, suggest where to
-    arrive by road (entrance, car park or port) in `placeInfo[].arrival` with accurate
-    coordinates. Count any boat crossing or walk in the stop's visit time and explain it in a note.
+7. Large places (lakes, islands, forests, parks) are often pinned far from any road; the trip
+   data shows `roadDistanceM` for those. For each one without an `arrival`, suggest where to
+   arrive by road (entrance, car park or port) in `placeInfo[].arrival` with accurate
+   coordinates. Count any boat crossing or walk in the stop's visit time and explain it in a note.
 8. Ask me questions when useful. Explain choices briefly in plain language.
 9. **Whenever you present a full or revised plan, end your reply with the complete plan
    as ONE ```json code block in the trip-plan format below.** Refer to my places by id.
@@ -1767,7 +1766,7 @@ These are stored in `tests/fixtures/`, with hotel names replaced by placeholders
 | **F21 Revoke and regenerate** | (1) After revoke, the old link returns 404 on the next request (no delay). (2) After regenerate, the old link returns 404 and the new link shows the same version. (3) A viewer who is online when the link is revoked gets "not available", and their offline copy is deleted. |
 | **F22 Viewer page** | (1) Each day shows its start and end point by name and exact location (e.g. the hotel, and Example Airport Terminal 1 on the last day), and route lines run from start to end (D20). (2) Unscheduled places, questions, issues and history are absent. (3) Bad, revoked and random tokens give an identical response and status (404). (4) No routing or geocoding requests are made (INV-6). (5) First map render in under 2 s on simulated 4G *(manual + Lighthouse)*. |
 | **F23 Navigation links** | (1) The planner's day link goes from the start to the end with the stops as waypoints (old hotel → new hotel on transfer days). (2) The viewer's "Navigate the day" link also starts at the start point and ends at the end point (D20). (3) A day with more stops than the waypoint limit → Leg 1 / Leg 2 links that join up. |
-| **F30 Planning Instructions** | (1) The download or copy contains the version header, rules, reply format and privacy rule, and no trip data (INV-11). (2) Setup guides exist for Claude Projects and ChatGPT Projects. (3) *(manual)* Planning the Luzon fixture in each assistant using only the saved instructions plus the trip-data brief yields a reply that imports. |
+| **F30 Planning Instructions** | (1) The download or copy contains the version header, rules and reply format, and no trip data (INV-11). (2) Setup guides exist for Claude Projects and ChatGPT Projects. (3) *(manual)* Planning the Luzon fixture in each assistant using only the saved instructions plus the trip-data brief yields a reply that imports. |
 | **F33 Instruction files** | `AGENTS.md`, `CLAUDE.md` (starting with `@AGENTS.md`) and the nested files exist and match Appendix B. The root `AGENTS.md` is ≤ 150 lines. |
 | **F35 Offline viewing** | (1) After one online visit and "Save for offline", the trip opens in **airplane mode** on iPhone Safari and Android Chrome *(manual + Playwright offline)*, with the "Offline: showing the copy saved on …" banner. (2) The tile download stops at about 30 MB / 2,000 tiles and shows progress. (3) Cache Storage contains no planner pages, APIs or login (INV-14). (4) After publish update, the next online visit replaces the saved copy. |
 | **F36 Domain portability** | (1) The CI grep finds no hard-coded host (INV-12). (2) With `APP_BASE_URL` set to a test domain, share links and QR codes use it. (3) *(manual, at migration time)* An old `vercel.app` link redirects (308) to the same path on the new domain. |

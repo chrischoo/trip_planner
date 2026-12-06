@@ -1,12 +1,12 @@
 // C07 Brief generator (PRD §9, §9.1). Pure: no I/O (INV-3).
 import { TripInputSchema, type TripInput } from "../schemas/trip-input";
-import { INSTRUCTIONS_VERSION, instructionsV1, type Assistant } from "./instructions/v1";
+import { INSTRUCTIONS_VERSION, instructionsText, type Assistant } from "./instructions/text";
 
 export { INSTRUCTIONS_VERSION, type Assistant };
 
 /** The standing Planning Instructions, saved once in a Claude Project or ChatGPT Project (§9.1). */
 export function buildInstructions(opts: { assistant: Assistant }): { version: number; markdown: string } {
-  return { version: INSTRUCTIONS_VERSION, markdown: instructionsV1(opts.assistant) };
+  return { version: INSTRUCTIONS_VERSION, markdown: instructionsText(opts.assistant) };
 }
 
 const KICKOFF =
@@ -19,7 +19,8 @@ const KICKOFF =
  * Throws if the trip data is not a valid trip-input (the caller shows the problems; nothing invalid is ever copied).
  */
 export function buildBrief(input: TripInput, opts: { mode: "full" | "data"; assistant: Assistant }): string {
-  const data = TripInputSchema.parse(input);
+  // Always stamp the current instructions version, so the chatbot's version check matches this brief.
+  const data = TripInputSchema.parse({ ...input, instructionsVersion: INSTRUCTIONS_VERSION });
   const json = "```json\n" + JSON.stringify(data, null, 2) + "\n```";
   if (opts.mode === "data") {
     return [

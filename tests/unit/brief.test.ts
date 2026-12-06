@@ -59,9 +59,10 @@ describe("contract schemas", () => {
 describe("Planning Instructions (§9.1, F30)", () => {
   it.each(assistants)("%s: has the version header and core rules, and no forbidden content (INV-11)", (assistant) => {
     const { version, markdown } = buildInstructions({ assistant });
-    expect(version).toBe(1);
-    expect(markdown).toMatch(/^# Trip Planner: Planning Instructions v1/);
-    for (const needle of ["source of truth", "don't encode them in the JSON yourself", "transfer", "roadDistanceM", "Don't guess", "Never put hotel names", "exactly one ```json", "trip-plan"]) {
+    expect(version).toBe(2);
+    expect(markdown).toMatch(/^# Trip Planner: Planning Instructions v2/);
+    expect(markdown).not.toMatch(/Never put hotel names/); // removed in v2 (D20)
+    for (const needle of ["source of truth", "don't encode them in the JSON yourself", "transfer", "roadDistanceM", "Don't guess", "exactly one ```json", "trip-plan"]) {
       expect(markdown).toContain(needle);
     }
     for (const re of DENY) expect(markdown, String(re)).not.toMatch(re);
@@ -84,17 +85,17 @@ describe("Planning Instructions (§9.1, F30)", () => {
 describe("briefs (§9, §9.2, F11)", () => {
   it("data-only brief: version line, then the trip data exactly", () => {
     const b = buildBrief(input, { mode: "data", assistant: "claude" });
-    expect(b).toContain("Expects Planning Instructions v1");
+    expect(b).toContain("Expects Planning Instructions v2");
     const blocks = jsonBlocks(b);
     expect(blocks).toHaveLength(1);
-    expect(TripInputSchema.parse(blocks[0])).toEqual(input);
+    expect(TripInputSchema.parse(blocks[0])).toEqual({ ...input, instructionsVersion: 2 }); // stamped with the current version
   });
 
   it("full brief: instructions + trip data; the last JSON block is the trip data", () => {
     const b = buildBrief(input, { mode: "full", assistant: "chatgpt" });
-    expect(b).toContain("Planning Instructions v1");
+    expect(b).toContain("Planning Instructions v2");
     const blocks = jsonBlocks(b);
-    expect(blocks.at(-1)).toEqual(input);
+    expect(blocks.at(-1)).toEqual({ ...input, instructionsVersion: 2 });
   });
 
   it("refuses invalid trip data instead of producing a broken brief", () => {
