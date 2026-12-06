@@ -45,3 +45,6 @@ next-env.d.ts
 
 # never commit real trip fixtures with personal data
 tests/fixtures/private/
+
+# generated planning briefs (may contain real hotel details)
+/briefs/

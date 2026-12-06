@@ -296,7 +296,8 @@ The planner can dismiss it. It appears again whenever a new hotel is added.
   - the `assistant` recorded on each imported PlanVersion, for provenance.
 
   The rules and the format are **the same for every assistant**.
-- **Source of truth:** the instruction text lives in code at `lib/brief/instructions/` and is built from the Zod schemas (C17). Appendix A describes it but is not the master copy.
+- **Source of truth:** the instruction text lives in code at `lib/brief/instructions/v1.ts`, which holds the master copy (version 1 written 2026-12-07). Its worked example (`example.ts`) is **validated against the Zod `trip-plan` schema** (C17) in tests, so the example can't drift from the real format. Appendix A describes the text but is not the master copy.
+- **For testing before the app's screens exist:** `npm run briefs` writes the instructions (Claude and ChatGPT versions) and briefs for a trip into `briefs/` (git-ignored). `npm run check-reply -- <reply file>` checks a pasted chatbot reply against the format and the trip data.
 
 ### 9.2 Trip data format (`trip-input`, app → chatbot)
 
@@ -1171,6 +1172,8 @@ trip_planner/
 │  ├─ providers/                  # [C15] routing, geocoding, tiles, place info, registry
 │  └─ storage/                    # [C16] StorageProvider: Vercel Blob (prod/preview) + in-memory
 ├─ scripts/hash-passcode.ts       # [C03]
+├─ scripts/make-briefs.ts         # [C07] npm run briefs → briefs/ (git-ignored)
+├─ scripts/check-reply.ts         # [C07/C08] npm run check-reply: validate a pasted chatbot reply
 ├─ scripts/spikes/                # M0 checks: blob-check.ts (preview store only), routing-check.ts
 ├─ docs/spikes/                   # spike reports (findings behind decisions, e.g. D17)
 ├─ .github/workflows/ci.yml       # lint, typecheck, unit tests on every PR (§23.9)
@@ -1240,7 +1243,7 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 
 **C07 Brief and feedback generator**
 - **Job:** build the **Planning Instructions** file (§9.1), the Planning Brief, the trip-data-only brief, Feedback for the assistant, Current plan for the assistant, and fix requests. Assistant-specific tips are added for Claude, ChatGPT or Other.
-- **Files:** `lib/brief/`, with `lib/brief/instructions/` holding the instruction source text
+- **Files:** `lib/brief/build.ts`, plus `lib/brief/instructions/v1.ts` (master text) and `example.ts` (schema-validated example). Scripts: `scripts/make-briefs.ts` (`npm run briefs`) and `scripts/check-reply.ts` (`npm run check-reply`).
 - **Interfaces:** `buildInstructions({assistant}) → {version, markdown}`, `buildBrief(trip, {mode, assistant})`, `buildFeedback(trip, version)`, `buildFixRequest(errors)`
 - **Additional invariant:** the instructions and briefs contain only the planning rules, the reply format and trip data. They never contain PRD text, architecture, URLs or admin paths, or secrets (D10).
 - **Depends on:** C17 (the schema text is generated from the Zod schemas).
@@ -1624,7 +1627,7 @@ Templates for these files are in **Appendix B**.
 
 ## Appendix A: Draft Planning Instructions and Brief template
 
-This text is a description only. The master copy lives in `lib/brief/instructions/` (§9.1).
+This text is a description only. The master copy is `lib/brief/instructions/v1.ts` (§9.1). Generate the current text with `npm run briefs`.
 - The **Planning Instructions** file (saved in a Claude or ChatGPT Project) contains the heading, the intro, **Rules** and **Reply format**.
 - The **full brief** adds **Trip data**.
 - The **trip-data-only brief** contains just the version line and **Trip data**.

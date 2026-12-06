@@ -10,7 +10,9 @@
     "typecheck": "next typegen && tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "hash-passcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hash-passcode.ts"
+    "hash-passcode": "tsx scripts/hash-passcode.ts",
+    "briefs": "tsx scripts/make-briefs.ts",
+    "check-reply": "tsx scripts/check-reply.ts"
   },
   "dependencies": {
     "@vercel/blob": "^2.9.0",
@@ -27,6 +29,7 @@
     "eslint": "^10",
     "eslint-config-next": "16.5.0",
     "tailwindcss": "4.3.3",
+    "tsx": "^4.23.15",
     "typescript": "^5",
     "vitest": "^5.1.2"
   },
