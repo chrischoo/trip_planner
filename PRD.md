@@ -214,6 +214,8 @@ Existing plan versions are never changed. IDs (`h*`, `p*`, `c*`) are **stable**:
   - **pin to a day** and/or a **fixed time**
   - **preferred visit length**
   - **notes for Claude**
+  - **arrival point** (D18): where the visit actually starts by road, such as an entrance, car park or port. It is set by pasting a Google link or dropping a pin.
+- **Far-from-road check (D18):** when a place is added, the app asks the routing service how far the pin is from the nearest road (`nearest`, planner-only, one request at a time). If it is **more than 500 m** and there is no arrival point, the card shows **"⚠ Far from road (5.5 km): set an arrival point"**. This is typical for lakes, islands, forests and parks, where Google pins the middle of the area. The check is a warning, not a block.
 
 ### Step 4: Preferences (passed to Claude as rules)
 - **Travel:** driving or ride-hail by default. Transit is suggested only when it saves at least 20 minutes **and** at least 25% of the driving time. Both thresholds are editable.
@@ -329,7 +331,11 @@ The **Trip data** block in every brief. Together with `trip-plan` (§10), it is 
   "places": [
     {"id": "p7", "name": "Taal Lake", "lat": 13.9750341, "lng": 121.0220422,
      "googleMapsUrl": "https://www.google.com/maps/place/Taal+Lake/...",
-     "mustDo": true, "visitMin": 150, "notes": "Want the boat to the volcano"},
+     "mustDo": true, "visitMin": 150, "notes": "Want the boat to the volcano",
+     "roadDistanceM": 5549},
+    {"id": "p2", "name": "Talim Island", "lat": 14.3515951, "lng": 121.2340199,
+     "roadDistanceM": 8144,
+     "arrival": {"name": "Binangonan port", "lat": 14.4649, "lng": 121.1925, "source": "planner"}},
     {"id": "p9", "name": "Quezon Memorial Circle", "lat": 14.6514824, "lng": 121.0493203,
      "pinnedDate": "2026-12-21", "fixedTime": "16:00"},
     {"id": "c1", "name": "Balay Dako", "lat": 14.1016, "lng": 120.9530, "origin": "assistant"}
@@ -345,6 +351,8 @@ The **Trip data** block in every brief. Together with `trip-plan` (§10), it is 
 - Fields that aren't set are left out rather than sent as `null`, to keep the brief short.
 - Times in the JSON are **24-hour `"HH:MM"`**. The app *displays* them in 12-hour format (§17).
 - Places still marked ⚠️ "needs a pin" are left out, and the planner is warned before copying.
+- The arrival-point coordinates in these examples (Binangonan port, Talisay jump-off) are **illustrative**, not verified. Real values come from the planner or the chatbot and are reviewed.
+- `roadDistanceM` is included when a place's pin is more than 500 m from a road. It tells the chatbot to suggest an arrival point. `arrival` is included when one has been set or accepted (D18).
 - `days` lists every date in the trip. `transfer: true` marks days where `startId ≠ endId` because the hotel changes.
 - Planner-only data is never included: plan history, issues, share state, other trips.
 
@@ -374,7 +382,10 @@ The app accepts **the whole Claude reply** pasted in. It extracts the **last** f
       "placeId": "p7",
       "hours": {"mon": "05:00-22:00", "tue": "05:00-22:00", "sun": "05:00-22:00"},
       "hoursSource": "web search, 2026-12",
-      "closedDates": []
+      "closedDates": [],
+      "arrival": {"name": "Talisay boat jump-off", "lat": 14.0952, "lng": 121.0186,
+                  "googleMapsUrl": "https://maps.google.com/?q=14.0952,121.0186",
+                  "note": "Boats to Volcano Island leave from here; ~30 min crossing"}
     }
   ],
   "days": [
@@ -415,6 +426,7 @@ The app accepts **the whole Claude reply** pasted in. It extracts the **last** f
 **Rules:**
 - The IDs are `h*` for start and end locations, `p*` for destinations (both assigned by the app) and `c*` for places Claude adds.
 - Times are 24-hour `"HH:MM"` in local time, and dates are ISO format. The app shows times to people in 12-hour format.
+- **Arrival points (D18):** `placeInfo[].arrival` suggests where to arrive by road for a place whose `roadDistanceM` is over 500 m (an entrance, car park or port). It needs a name and accurate coordinates. Boat crossings and walks from the arrival point are part of the stop's visit time; describe them in `arrival.note` or the stop's `note`. If the planner already set an arrival point, the chatbot should use it and not suggest another.
 - On transfer days, `startPlaceId` is the old hotel and `endPlaceId` is the new one, as given in `trip-input`. `returnArrive` always means the arrival time at `endPlaceId`, which is the new hotel on a transfer day.
 - **Partial replies:** a reply may cover only some days, but only when the planner has asked for the plan in parts (for very long trips). The app merges parts by date, with the later paste winning for any date, before running the "every date covered" check (§11).
 - `mode` is `"drive"` or `"transit"`. A transit leg should include `"transitNote"`.
@@ -432,12 +444,13 @@ The app accepts **the whole Claude reply** pasted in. It extracts the **last** f
    - Pinned places are on their pinned day.
    - Each day's start and end match `trip-input`, including transfer days (old hotel → new hotel).
    - If the plan was made from an older version of the trip data (§7), the app shows "Plan is out of date" with the differences.
-4. **New places from Claude** (`c*`) get an "Added by Claude" review: accept, adjust the pin, or reject.
+4. **New places from Claude** (`c*`) get an "Added by Claude" review: accept, adjust the pin, or reject. **Suggested arrival points** get the same review ("Arrival point suggested by Claude"). An accepted arrival point is saved on the place, with `source: "assistant"`, and used from then on. One the planner set is never replaced without asking.
 5. Every import is saved on the server as a **plan version** ("v3 · imported 14:02"). The planner can compare versions or roll back to an earlier one.
 
 ## 12. Recalculation and checks (the app as Claude's fact-checker)
 
 ### 12.1 Drive times
+- **Routing point:** each stop is routed to its **arrival point** if it has one, otherwise to its pin (D18).
 - For each day, the app requests a route through the ordered stops from a **free, keyless OSRM-compatible routing service** (§18.2). Free-flow durations are multiplied by the traffic factor.
 - The schedule is rebuilt from `depart`:
   - arrival = previous departure + adjusted travel time (+ the pace buffer)
@@ -456,6 +469,7 @@ The app accepts **the whole Claude reply** pasted in. It extracts the **last** f
 | Fixed time missed | "Booked tour at 14:00 but arrival is 14:25." |
 | Must-do missing | "Taal Lake (must-do) isn't scheduled and has no reason." |
 | Unverified place | "Balay Dako was added by Claude; confirm the pin." |
+| Far from road (no arrival point) | "Taal Lake's pin is 5.5 km from the nearest road. Set an arrival point; drive times to it are unreliable." The same check runs on the route itself: any stop that snaps more than 500 m to a road is flagged. |
 | Overloaded or empty day | "Day 5 has 7.5 h of driving." / "Day 6 has no stops." |
 | Transfer-day timing (information only) | "Leaves Hotel A at 12:40 PM, after its 12:00 PM check-out." / "Arrives at Hotel B at 1:15 PM, before its 2:00 PM check-in." |
 
@@ -600,6 +614,7 @@ Viewers can open a published trip **without a signal**, once they have opened it
 
 ### 15.1 Open in Google Maps (keyless)
 - **Planner:** `https://www.google.com/maps/dir/?api=1&origin=START&destination=END&waypoints=…&travelmode=driving`. START and END are the same hotel, except on transfer days, when they are the old hotel and the new hotel.
+- **Stops use their arrival point** (D18) for navigation and "Navigate here". "Open place" still opens the place's own Google listing.
 - **Viewers:** the hotel is not exposed, so the link has **no origin** (Google Maps uses the viewer's current location). The waypoints are the day's stops, and the destination is the last stop. Viewers make their own way back. A "Navigate here" button on each stop works the same way.
 - Waypoint limits apply. Per Google's documentation (verify at build time) the limit is about 3 on mobile browsers and 9 elsewhere. Longer days are split into **Leg 1 / Leg 2…** links.
 
@@ -659,6 +674,7 @@ Viewers can open a published trip **without a signal**, once they have opened it
 | F39 | **Editing after planning:** reopen wizard steps; plan marked "Out of date"; "Copy update for the assistant"; stable IDs (§7) | P0 |
 | F40 | **Trash** (30-day restore) and the plan version cap (§6.3) | P1 |
 | F41 | Weekly automatic backup (§15.3) | P2 |
+| F42 | **Arrival points and the far-from-road check:** road-distance check when a place is added; optional arrival point per place (link or pin); assistant-suggested arrival points with review; routing and navigation use the arrival point (§7, §10, §12) | P0 |
 
 **Acceptance criteria** for every P0 feature are in **Appendix C**. The screen list is in **Appendix D**.
 
@@ -771,7 +787,8 @@ backups/{YYYY-MM-DD}.json         (P2) weekly backup of every trip; Blob TTL 90 
 ```ts
 interface RoutingProvider {
   id: string; requiresKey: boolean;
-  route(points: LatLng[], opts: { profile: 'drive' }): Promise<RouteResult>;
+  route(points: LatLng[], opts: { profile: 'drive' }): Promise<RouteResult>;  // RouteResult includes each waypoint's snap distance
+  nearest(point: LatLng): Promise<{ roadDistanceM: number; road: LatLng }>;  // far-from-road check (D18)
   roundTrip?(points: LatLng[]): Promise<number[]>;
 }
 interface GeocodingProvider { id: string; requiresKey: boolean; search(q: string): Promise<GeoResult[]> }
@@ -818,6 +835,9 @@ type Place = {
   mustDo: boolean; pinnedDate?: string; fixedTime?: string; visitMin?: number; notes?: string;
   hours?: Record<'mon'|'tue'|'wed'|'thu'|'fri'|'sat'|'sun', string>;
   hoursSource?: string; closedDates?: string[];
+  roadDistanceM?: number;                           // pin to nearest road; > 500 → far-from-road warning (D18)
+  arrival?: { name: string; lat: number; lng: number; sourceUrl?: string; note?: string;
+              source: 'planner' | 'assistant' };   // routing and navigation target (D18)
 };
 type Preferences = {
   transitMinSavingMin: number; transitMinSavingPct: number;
@@ -851,7 +871,9 @@ type ViewerSnapshot = {
     date: string; title?: string; notes?: string; depart: string; arriveEnd: string;
     startBase: number; endBase: number; transfer: boolean;
     polyline: string;                               // trimmed ~1 km from both ends
-    stops: { n: number; name: string; lat: number; lng: number; arrive: string; depart: string;
+    stops: { n: number; name: string; lat: number; lng: number;  // the arrival point if set, otherwise the pin
+             arrivalName?: string;                                // e.g. "Talisay boat jump-off"
+             arrive: string; depart: string;
              note?: string; hours?: string; hoursSource?: string; googleMapsUrl?: string;
              legFromPrev: { min: number; mode: 'drive' | 'transit' } }[];
   }[];
@@ -878,6 +900,8 @@ type ViewerSnapshot = {
 | JSON cut off (long trip) | Invalid, so suggest asking Claude for the days in parts. The app merges pastes. |
 | Trip data changed after the brief was sent | Differences shown on import, with "Copy update for Claude". |
 | Routing down or no road route | Fallback provider, then straight-line legs with Claude's times. |
+| Place pinned in the middle of a lake, island or large park | Far-from-road warning. The planner or chatbot sets an arrival point, and routing goes there. Boat crossings count as part of the visit time (D18). |
+| The chatbot suggests an arrival point that is wrong or vague | Shown for review with a pin preview; the planner adjusts, pastes a Google link, or rejects it. |
 | Link has no coordinates / is a saved list / is not from Google | ⚠️ needs a pin / rejected with an explanation. |
 | More stops than the Google Maps waypoint limit | Navigation split into legs. |
 | The planning chatbot's saved instructions are older than the app's | The chatbot reports the mismatch (the brief asks it to). The app also detects the old format version on import, accepts it, and shows "update your Project". |
@@ -897,7 +921,7 @@ type ViewerSnapshot = {
 | Phase | Scope | Exit criteria |
 |---|---|---|
 | **M0: Spikes (1 wk)** | Link parser on the 8 real place links for the first trip (`tests/fixtures/google-links.json`; a larger sample, including short links, is deferred, D16). Brief, Planning Instructions and schema tested in real chats with **both Claude Pro and ChatGPT** (inside Projects and without). Keyless routing from Vercel. **Consistency of revocation in private Blob.** Repository set up with `AGENTS.md`/`CLAUDE.md` (F33) and the two Blob stores (D8). **Blob checks:** cache-bypass reads, conditional writes, and operations counted for one full trip lifecycle. **Offline spike:** service worker plus capped tile pre-fetch on an iPhone and an Android phone. | ≥ 95% of links parse; ≥ 90% of replies validate first time **for each assistant**; revocation confirmed immediate; Blob operations per trip measured and within budget; offline viewer works in airplane mode |
-| **M1: MVP (5–6 wks)** | All P0 features: F1–F23, F30, F33–F39 | Acceptance criteria in Appendix C pass. Luzon scenario end to end, including a **transfer day** (Dec 23) | Luzon scenario end to end: sign in → wizard → brief → Claude → import → checks → publish → open on a phone as a viewer → revoke → link dead |
+| **M1: MVP (5–6 wks)** | All P0 features: F1–F23, F30, F33–F39, F42 | Acceptance criteria in Appendix C pass. Luzon scenario end to end, including a **transfer day** (Dec 23) | Luzon scenario end to end: sign in → wizard → brief → Claude → import → checks → publish → open on a phone as a viewer → revoke → link dead |
 | **M2: Polish (2 wks)** | F24–F27, F31–F32, F40, accessibility pass, **security review of auth and sharing**, mobile copy-paste testing | WCAG AA; security review findings fixed; print layouts approved |
 | **M3: Extras** | F28–F29, F41 | Decided on based on use |
 | **Next version: Claude connector** | §22 | See §22 |
@@ -912,15 +936,7 @@ type ViewerSnapshot = {
 ## 21. Open questions, risks and decisions
 
 ### Open questions
-1. **"Area" places and arrival points (from the M0 routing spike).** Google pins large places (lakes, islands, forests, parks) in their **middle**. For 4 of the 8 first-trip places, the nearest road is 1.6–8.1 km from the pin: Talim Island 8.1 km (needs a boat), Taal Lake 5.5 km, Makiling 2.5 km, La Mesa Watershed 1.6 km. Routing to the pin gives misleading drive times. **Recommended:**
-   - (a) The app flags any place more than 500 m from a road: "⚠ Far from road; set an arrival point".
-   - (b) Each place gets an optional **arrival point** (entrance, car park or port), set by pasting a Google link or dropping a pin. Routing goes to the arrival point.
-   - (c) The Planning Instructions ask the chatbot to suggest an arrival point, with coordinates, for large areas. The `trip-plan` stop gets an optional `arrival` field.
-   - (d) A boat crossing is treated as part of the visit time (no separate boat mode).
-
-   *Decision needed before the planner screens (M1).*
-
-Earlier open questions were resolved on 2026-12-07 (D11–D14).
+None block development. All open questions are resolved (D11–D14, D18).
 
 ### Accepted risks
 1. **Forwarded links:** with link-only access, a forwarded link works for whoever receives it. The mitigation is regenerating the link. Revisit if viewer passcodes or per-person links become necessary (both are easy additions on top of §14).
@@ -949,6 +965,7 @@ Earlier open questions were resolved on 2026-12-07 (D11–D14).
 | D15 | **Storage safeguards:** cache-bypassing reads, ETag conditional writes, a write budget, Trash with a 30-day expiry, a 50-version cap, and access checked in every handler as well as `proxy.ts` (§6.2, §18.4). | 2026-12-07 |
 | D16 | **Link test sample:** the 8 real place links for the first trip are enough for M0 (all parse, 8/8). A larger sample, including `maps.app.goo.gl` short links, is deferred to a later testing pass. | 2026-12-07 |
 | D17 | **Storage budget and route lines (M0 spike):** autosave at most once every 30 s; full route lines only on the active and published versions; no `list()` in normal flows; check Blob usage monthly. Cache-bypassed reads, conditional writes and immediate revocation are confirmed working (local and inside Vercel). Both keyless OSRM servers work from Vercel and give identical routes. Report: `docs/spikes/m0-storage-routing.md`. | 2026-12-07 |
+| D18 | **Area places and arrival points (from the M0 routing spike):** when a place is added, the app checks how far its pin is from the nearest road and warns if it is more than 500 m. Each place can have an optional **arrival point** (entrance, car park or port), set by link or pin, or suggested by the chatbot and reviewed. Routing and navigation use the arrival point. Boat crossings count as part of the visit time; there is no boat travel mode. Affects the first trip's Talim Island, Taal Lake, Makiling and La Mesa Watershed. | 2026-12-07 |
 
 ## 22. Next version: Claude custom connector (MCP)
 
@@ -1239,7 +1256,7 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 - **PRD:** §10, §11
 
 **C09 Plan checker**
-- **Job:** derive each day's start and end, and the transfer days, from the stays (`lib/stays`). Rebuild the schedule using routed leg times × traffic factor, then run the §12.2 checks: hours checks only where hours are known, plus the transfer-day timing checks.
+- **Job:** derive each day's start and end, and the transfer days, from the stays (`lib/stays`). Route each stop to its arrival point if set, otherwise its pin, and raise the far-from-road issue (D18). Rebuild the schedule using routed leg times × traffic factor, then run the §12.2 checks: hours checks only where hours are known, plus the transfer-day timing checks.
 - **Files:** `lib/plan-check/`, `lib/stays/`
 - **Interfaces:** `checkPlan(trip, plan, routes) → {computedDays, issues}` (pure; routes are passed in).
 - **Depends on:** C17. Routes come from C19 via C05.
@@ -1342,7 +1359,7 @@ Each card lists: **Job · Folders/files · Interfaces · Depends on · Invariant
 - **Files:** `lib/nav/`
 - **Interfaces:** `dayLinks(day, {audience})`, `stopLink(stop)`
 - **Depends on:** C17.
-- **Invariants:** the viewer variant never includes hotel coordinates.
+- **Invariants:** the viewer variant never includes hotel coordinates. Stops navigate to their arrival point when one is set (D18).
 - **PRD:** §15.1
 
 **C19 Server proxies**
@@ -1635,6 +1652,10 @@ My trip-planner app will import your plan, draw it on a map and check drive time
 6. Meals: {meals}. Any place you add must have an id `c1`, `c2`…, a name, accurate lat/lng,
    and a Google Maps link if possible.
 7. Don't mention hotel names in day or stop notes (the shared itinerary hides hotels).
+7a. Large places (lakes, islands, forests, parks) are often pinned far from any road; the trip
+    data shows `roadDistanceM` for those. For each one without an `arrival`, suggest where to
+    arrive by road (entrance, car park or port) in `placeInfo[].arrival` with accurate
+    coordinates. Count any boat crossing or walk in the stop's visit time and explain it in a note.
 8. Ask me questions when useful. Explain choices briefly in plain language.
 9. **Whenever you present a full or revised plan, end your reply with the complete plan
    as ONE ```json code block in the trip-plan format below.** Refer to my places by id.
@@ -1749,6 +1770,7 @@ These are stored in `tests/fixtures/`, with hotel names replaced by placeholders
 | **F36 Domain portability** | (1) The CI grep finds no hard-coded host (INV-12). (2) With `APP_BASE_URL` set to a test domain, share links and QR codes use it. (3) *(manual, at migration time)* An old `vercel.app` link redirects (308) to the same path on the new domain. |
 | **F37 Display format** | (1) `14:30` → "2:30 PM", `00:05` → "12:05 AM", `12:00` → "12:00 PM". (2) Output is the same with the device locale set to `en-GB` or `fil-PH`. (3) Time inputs accept AM/PM and store 24-hour times. (4) Every on-screen and printed time uses the 12-hour format. |
 | **F38 Privacy note** | The note is shown next to every Copy-brief button. It reappears after it has been dismissed if a new hotel is added. |
+| **F42 Arrival points** | (1) Adding Taal Lake and Talim Island from the fixtures shows "⚠ Far from road" (5.5 km and 8.1 km); Rizal Park does not. (2) Setting an arrival point by link or pin clears the warning, and the next route goes to the arrival point. (3) `trip-input` includes `roadDistanceM` and `arrival`. (4) An arrival point suggested in `placeInfo` is shown for review; once accepted it is saved with `source: "assistant"` and used for routing. (5) Planner and viewer navigation links for that stop use the arrival point's coordinates. (6) A planner-set arrival point is not replaced by a suggestion without confirmation. |
 | **F39 Editing after planning** | (1) Changing a stay, date or place after an import marks the active plan "Out of date" and lists the differences. (2) "Copy update" includes only the changes. (3) IDs stay stable: deleting p3 and adding a new place gives the new place the next unused number, and p3 is not reused. |
 
 ## Appendix D: Screen inventory

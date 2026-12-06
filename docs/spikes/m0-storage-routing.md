@@ -93,4 +93,4 @@ A full-detail route line for one long day is **~24,000 characters** (~24 KB); th
 1. **Autosave throttle (applied, D17):** save after 5 s without edits, but **at most once every 30 s**, and always when leaving the page. Normal flows never call `list()` (an advanced operation). The dashboard reads `trips/index.json`.
 2. **Route lines (applied, D17):** keep full-detail lines only for the **active** and **published** plan versions. Older versions drop them, and they are recomputed if those versions are reopened.
 3. **Usage watch (applied, D17):** note in the runbook to check Usage → Blob monthly. If writes approach 2,000, raise the throttle or move `trips/*` to a free-tier key–value store behind `StorageProvider`.
-4. **Area places (decision needed, see PRD §21):** flag any place whose pin is more than 500 m from a road, and route to an **arrival point** (an entrance, car park or port) instead of the pin.
+4. **Area places (adopted 2026-12-07, D18):** flag any place whose pin is more than 500 m from a road, and route to an **arrival point** (an entrance, car park or port) instead of the pin.
