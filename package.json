@@ -13,6 +13,7 @@
     "hash-passcode": "node --disable-warning=MODULE_TYPELESS_PACKAGE_JSON scripts/hash-passcode.ts"
   },
   "dependencies": {
+    "@vercel/blob": "^2.9.0",
     "next": "16.5.0",
     "react": "19.3.1",
     "react-dom": "19.3.1",
